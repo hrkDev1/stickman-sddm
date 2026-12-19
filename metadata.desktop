@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name= SDDM Stick Fight
+Description= Minimalist 2D stick-fighting game 
+Author=harshii
+Copyright=(c) 2026
+License=MIT 
+Type=sddm-theme
+Version=0.1.0
+MainScript=main.qml
+ConfigFile=theme.Conf
+TranslationsDirectory=Translations
+QtVersion=5

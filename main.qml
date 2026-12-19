@@ -1,0 +1,204 @@
+
+import QtQuick 2.15
+import QtQuick.Layouts 1.15
+import "components"
+
+Rectangle {
+    id: root
+
+    width: 1920
+    height: 1080
+    color: "#000000"
+
+    property bool gameHasFocus: false
+    property string currentTime: Qt.formatTime(new Date(), "hh:mm AP")
+    property string currentDate: Qt.formatDate(new Date(), "dddd, MMM d, yyyy")
+
+    function setFocusToGame() {
+        root.gameHasFocus = true
+        arenaFocus.forceActiveFocus()
+    }
+
+    function setFocusToDock() {
+        root.gameHasFocus = false
+        loginDock.focusPassword()
+    }
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+
+        onTriggered: {
+            var now = new Date()
+            root.currentTime = Qt.formatTime(now, "hh:mm AP")
+            root.currentDate = Qt.formatDate(now, "dddd, MMM d, yyyy")
+        }
+    }
+
+    // Header
+    Text {
+        anchors.top: parent.top
+        anchors.topMargin: 16
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        text: "STICK FIGHT"
+        color: "#E0E6ED"
+        font.pixelSize: 15
+        font.bold: true
+        font.letterSpacing: 3
+    }
+
+    // Game arena
+    FocusScope {
+        id: arenaFocus
+
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: loginDock.top
+        anchors.bottomMargin: 20
+
+        focus: root.gameHasFocus
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.setFocusToGame()
+        }
+
+        Keys.onEscapePressed: root.setFocusToDock()
+
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 2
+            color: "#1F2933"
+        }
+
+        // Focus indicator
+        Rectangle {
+            anchors.top: parent.top
+            anchors.topMargin: 56
+            anchors.horizontalCenter: parent.horizontalCenter
+
+            width: focusLabel.implicitWidth + 24
+            height: 26
+            radius: 13
+
+            color: "#111820"
+            border.width: 1
+            border.color: root.gameHasFocus ? "#00E5FF" : "#26323F"
+
+            Text {
+                id: focusLabel
+                anchors.centerIn: parent
+
+                text: root.gameHasFocus
+                    ? "GAME CONTROLS ACTIVE  •  [ESC] FOR LOGIN"
+                    : "LOGIN ACTIVE  •  CLICK ARENA TO PLAY"
+
+                color: root.gameHasFocus ? "#00E5FF" : "#7B8794"
+                font.pixelSize: 11
+                font.letterSpacing: 1
+            }
+        }
+    }
+
+    // Login dock
+    LoginDock {
+        id: loginDock
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: bottomBar.top
+        anchors.bottomMargin: 18
+
+        dockActive: !root.gameHasFocus
+
+        onRequestGameFocus: root.setFocusToGame()
+        onRequestDockFocus: root.gameHasFocus = false
+    }
+
+    // Bottom bar
+    Item {
+        id: bottomBar
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+
+        height: 36
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+
+            height: 1
+            color: "#141C24"
+        }
+
+        Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 20
+            anchors.verticalCenter: parent.verticalCenter
+
+            text: "A/D: Move  |  W/Space: Jump  |  S: Crouch  |  J: Punch  |  K: Kick  |  L: Block  |  Shift: Dash"
+
+            color: "#5E6B78"
+            font.pixelSize: 11
+        }
+
+        RowLayout {
+            anchors.right: parent.right
+            anchors.rightMargin: 20
+            anchors.verticalCenter: parent.verticalCenter
+
+            spacing: 18
+
+            Text {
+                text: "Shutdown"
+                color: shutdownMouse.containsMouse ? "#FF1744" : "#7B8794"
+                font.pixelSize: 11
+                visible: sddm.canPowerOff
+
+                MouseArea {
+                    id: shutdownMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+
+                    onClicked: sddm.powerOff()
+                }
+            }
+
+            Text {
+                text: "Restart"
+                color: rebootMouse.containsMouse ? "#00E5FF" : "#7B8794"
+                font.pixelSize: 11
+                visible: sddm.canReboot
+
+                MouseArea {
+                    id: rebootMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+
+                    onClicked: sddm.reboot()
+                }
+            }
+
+            Text {
+                text: root.currentTime + "  •  " + root.currentDate
+                color: "#7B8794"
+                font.pixelSize: 11
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        root.setFocusToDock()
+    }
+}
+
+
