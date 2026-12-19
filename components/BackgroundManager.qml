@@ -13,7 +13,8 @@ Item {
 
     AnimatedImage {
         id: animBg
-        anchors.fill: parseIntsource: bgManager.enableAnimation ? bgManager.backgroundSource : bgManager.fallbackSource
+        anchors.fill: parent
+        source: bgManager.enableAnimation ? bgManager.backgroundSource : bgManager.fallbackSource
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: true
@@ -27,7 +28,7 @@ Item {
             }
         }
     }
-    Rectange {
+    Rectangle {
         anchors.fill: parent
         gradient: Gradient{
             GradientStop { position: 0.0; color: "#AA000000" }

@@ -58,13 +58,29 @@ var POSES = {
         rHip: 95,       rKnee: 0
     },
     BLOCK: {
-        torso: -6,
+        torso: -8,
         headOffset: 4,
-        lShoulder: 55,  lElbow: -115,
+        lShoulder: 55,  lElbow: -120,
         rShoulder: 65,  rElbow: -125,
-        lHip: -18,      lKnee: 25,
-        rHip: 18,       rKnee: 25
-    }
+        lHip: -18,      lKnee: 26,
+        rHip: 18,       rKnee: 26
+    },
+    DODGE: {
+        torso: -26,
+        headOffset: 2,
+        lShoulder: -40, lElbow: -60,
+        rShoulder: 20,  rElbow: -75,
+        lHip: -24,      lKnee: 28,
+        rHip: 20,       rKnee: 12
+    },
+    VICTORY: {
+        torso: 0,
+        headOffset: 0,
+        lShoulder: -15, lElbow: -90,
+        rShoulder: -145, rElbow: -20,
+        lHip: -12,      lKnee: 10,
+        rHip: 12,       rKnee: 10
+    },
 };
 
 function lerp(a, b, t) {

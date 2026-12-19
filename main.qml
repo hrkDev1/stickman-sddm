@@ -112,7 +112,7 @@ Rectangle {
     }
 
     LoginDock {
-        id: loginDock
+        id:loginDock
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: bottomBar.top
@@ -122,6 +122,9 @@ Rectangle {
 
         onRequestGameFocus: root.setFocusToGame()
         onRequestDockFocus: root.gameHasFocus = false
+        onUserSelected: arena.onUserSelected()
+        onSessionSelected: arena.onUserSelected()
+        onLoginSubmitted: arena.triggerLoginClash()
     }
 
     Item {

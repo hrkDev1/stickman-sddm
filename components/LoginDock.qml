@@ -3,6 +3,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 
+
 Rectangle {
     id: dock
 
@@ -18,6 +19,9 @@ Rectangle {
 
     signal requestGameFocus()
     signal requestDockFocus()
+    signal userSelected()
+    signal sessionSelected()
+    signal loginSubmitted()
 
     function submitLogin() {
         var userIndex = userCombo.currentIndex >= 0
@@ -45,6 +49,7 @@ Rectangle {
         }
 
         dock.errorMessage = ""
+        dock.loginSubmitted()
         sddm.login(userName, passwordField.text, sessionIndex)
     }
 
@@ -78,11 +83,14 @@ Rectangle {
 
             currentIndex: userModel.lastIndex >= 0
                           ? userModel.lastIndex : 0
+            onActivated: {
+                dock.userSelected()
+                dock.focusPassword()
+            }
 
             font.pixelSize: 13
             font.family: "JetBrains Mono"
 
-            onActivated: dock.focusPassword()
 
             contentItem: Text {
                 leftPadding: 12
@@ -194,12 +202,15 @@ Rectangle {
             }
         }
 
-        // SESSION SELECTOR
         ComboBox {
             id: sessionCombo
 
             Layout.preferredWidth: 180
             Layout.preferredHeight: 38
+            onActivated: {
+                dock.userSelected()
+                dock.focusPassword()
+            }
 
             model: sessionModel
             textRole: "name"
@@ -210,7 +221,6 @@ Rectangle {
             font.pixelSize: 13
             font.family: "JetBrains Mono"
 
-            onActivated: dock.focusPassword()
 
             contentItem: Text {
                 leftPadding: 12
@@ -345,6 +355,7 @@ Rectangle {
         }
 
         function onLoginSucceeded() {
+            arena.triggerLoginClash()
             dock.errorMessage = ""
         }
     }

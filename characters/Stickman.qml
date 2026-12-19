@@ -23,7 +23,7 @@ Item {
     property point handPos: Qt.point(0,0)
     property point footpos: Qt.point(0,0)
 
-    onPoseChanged: canva.requestPaint()
+    onPoseChanged: canvas.requestPaint()
     onFacingChanged: canvas.requiredPaint()
 
     Rectangle {
@@ -35,7 +35,7 @@ Item {
         radius: 4
         color: "#CC070B10"
         border.width: 1
-        border.color: fighter.neoncolor
+        border.color: fighter.neonColor
 
         Text {
             id: tagText
