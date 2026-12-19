@@ -36,7 +36,6 @@ Rectangle {
         }
     }
 
-    // Header
     Text {
         anchors.top: parent.top
         anchors.topMargin: 16
@@ -68,24 +67,31 @@ Rectangle {
 
         Keys.onEscapePressed: root.setFocusToDock()
 
-        Rectangle {
-            anchors.bottom: parent.bottom
+        GameHud {
+            id : gameHud
+            anchors.top: parent.top
+            anchors.topMargin: 44
             anchors.left: parent.left
             anchors.right: parent.right
-            height: 2
-            color: "#1F2933"
+            height: 92
+        }
+
+        Arena {
+            id: arena
+            anchors.top: gameHUD.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
         }
 
         // Focus indicator
         Rectangle {
-            anchors.top: parent.top
-            anchors.topMargin: 56
+            anchors.top: gameHud.bottom
+            anchors.topMargin: 12
             anchors.horizontalCenter: parent.horizontalCenter
-
             width: focusLabel.implicitWidth + 24
             height: 26
             radius: 13
-
             color: "#111820"
             border.width: 1
             border.color: root.gameHasFocus ? "#00E5FF" : "#26323F"
@@ -105,7 +111,6 @@ Rectangle {
         }
     }
 
-    // Login dock
     LoginDock {
         id: loginDock
 
@@ -119,7 +124,6 @@ Rectangle {
         onRequestDockFocus: root.gameHasFocus = false
     }
 
-    // Bottom bar
     Item {
         id: bottomBar
 
@@ -200,5 +204,3 @@ Rectangle {
         root.setFocusToDock()
     }
 }
-
-

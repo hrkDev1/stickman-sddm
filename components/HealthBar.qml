@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 2.15
 
 Item {
     id: bar 
@@ -26,8 +26,8 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: 20
-        color: 
-        border.width: 1.5
+        color: "#0C1016"
+        border.width: 2
         border.color: bar.accentColor
         radius:2
 
