@@ -20,6 +20,30 @@ Item {
     property real dashTimer: 0
     property int dashDir: 1 
     property real dashSpeed: 1050
+    property bool p1Blocking:false
+    property string p1AttackType: ""
+    property real p1AttackTimer: 0
+    property bool p1HitApplied: false
+    property real hitstopTimer: 0
+    property real cpuKnockbackVel: 0 
+    property real p1Health: 100
+    property real cpuHealth: 100
+
+    signal healthChanged(real p1Hp , real cpuHp)
+
+    fuunction setBlock(active) {
+        if (p1AttackTimer <=0) {
+            p1Blocking = active 
+        }
+    }
+
+    function triggerAttack(type) {
+        if (p1AttackTimer > 0 || p1Blocking || dashTimer > 0 || crouch) return
+        p1AttackType = type
+        p1AttackTimer = (type == "punch") ? 0.28 : 0.38
+        p1HitApplied = false 
+    }
+
 
     function setCrouch(active) {crouch = active }
 
@@ -82,6 +106,52 @@ Item {
             var isDashing = arena.dashTimer > 0
             var isMoving = dir !== 0 && !isDashing && !arena.crouch
             
+            if (arena.hitstopTimer > 0) {
+                rena.hitstopTimer = Math.max(0 , rena.hitstopTimer - dt)
+                return
+            }
+
+            if (arena.cpuHurtTimer > 0 ) arena.cpuHurtTimer = Math.max(0 , cpuHurtTimer - dt)
+            if (Math.abs(arena.cpuKnockbackVel) > 1) {
+                cpu.x += arena.cpuKnockbackVel * dt
+                arena.cpu.KnockbackVel *=0.82
+                var maxCpuX = Math.max(0 , arena.width - cpu.width)
+                cpu.x = Math.max(0 , Math.min(maxCpuX , cpu.x))
+            }
+
+            var p1AttackPosse = null
+
+            if(arena.p1AttackTimer > 0 ) {
+                arena.p1AttackTimer = Math.max(0, arena.p1AttackTimer - dt)
+                var isPunch = arena.p1AttackType === "punch"
+                var total = isPunch ? 0.28 : 0.38
+                var elapsed = total - arena.p1AttackTimer
+                if (elapsed < 0.07) {
+                    p1AttackPose = isPunch ? Anim.POSES.PUNCH_WINDUP : Anim.POSES.KICK_ACTIVE
+
+                    if (!arena.p1HitApplied) {
+                        var dist = Math.abs((arena.p1X + p1.width * 0.5 ) - (cpu.x + cpu.width * 0.5))
+                        var reach = isPunch ? 115 : 138
+                        var facingCpu = (p1.facing === 1 && cpu.x >= arena.p1X) || (p1.facing === -1 && cpu.x <= arena.p1X)
+                        if (dist <= reach && facingCpu) {
+                            arena.p1HitApplied = true
+                            var dmg = isPunch ? 8 : 13
+                            arena.cpuHealth = Math.max(0, arena.cpuHealth - dmg)
+                            arena.cpuKnockbackVel = p1.facing * (isPunch ? 260 : 420)
+                            arena.cpuHurtTimer = 0.22
+                            arena.hitstopTimer = isPunch ? 0.035 : 0.055
+                            arena.healthChanged(arena.p1Health, arena.cpuHealth)
+                        }
+                    }
+                } else {
+                    p1AttackPose = Anim.POSES.IDLE
+                }
+
+                if (arena.p1AttackTimer <= 0){
+                    arena.p1AttackType = ""
+                }
+            }
+
             if (isDashing) {
                 arena.dashTimer = Math.max(0, arena.dashTimer - dt )
                 arena.p1X += arena.dashDir * arena.dashSpeed * dt 

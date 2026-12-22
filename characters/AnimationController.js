@@ -89,13 +89,13 @@ var POSES = {
         lHip: -45,      lKnee: 75,
         rHip: 35,       rKnee: 65
     },
-    CROUCH: {
-        torso: 24,
-        headOffset: 6,
-        lShoulder: 10,  lElbow: -120,
-        rShoulder: 35,  rElbow: -125,
-        lHip: -55,      lKnee: 95,
-        rHip: 45,       rKnee: 90
+    DASH: {
+        torso: 32,
+        headOffset: 4,
+        lShoulder: -65, lElbow: -20,
+        rShoulder: -45, rElbow: -15,
+        lHip: -48,      lKnee: 25,
+        rHip: 42,       rKnee: 15
     },
 };
 

@@ -24,6 +24,7 @@ Rectangle {
         arena.setmoveLeft(false)
         arena.setmoveRight(false)
         arena.setCrouch(false)
+        arena.setBlock(false)
         loginDock.focusPassword()
     }
 
@@ -81,8 +82,20 @@ Rectangle {
                 arena.triggerJump()
                 event.accepted = true 
             } else if (event.key === Qt.Key_S || event.key === Qt.Key_DOWN) {
-                arena.triggerDash()
+                arena.setCrouch(true)
                 event.accepted = true 
+            } else if (event.key === Qt.Key_Shift || (event.modifiers & Qt.ShiftModifier && (event.key === Qt.Key_A || event.key === Qt.Key_D))) {
+                arena.triggerDash()
+                event.accepted = true
+            } else if (event.key === Qt.Key_J) {
+                arena.triggerAttack("punch")
+                event.accepted = true
+            } else if (event.key === Qt.Key_K) {
+                arena.triggerAttack("kick")
+                event.accepted = true
+            } else if (event.key === Qt.Key_L) {
+                arena.setBlock(true)
+                event.accepted = true
             }
         }
 
@@ -96,6 +109,9 @@ Rectangle {
                 event.accepted = true
             } else if (event.key === Qt.Key_S || event.key === Qt.Key_Down) {
                 arena.setCrouch(false)
+                event.accepted = true
+            } else if (event.key === Qt.Key_L) {
+                arena.setBlock(false)
                 event.accepted = true
             }
         }
@@ -115,6 +131,11 @@ Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
+
+            onHealthChanged: {
+                gameHud.p1Health = p1Hp
+                gameHud.cpuHealth = cpuHp
+            }
         }
 
         Rectangle {
@@ -145,13 +166,10 @@ Rectangle {
 
     LoginDock {
         id:loginDock
-
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: bottomBar.top
         anchors.bottomMargin: 18
-
         dockActive: !root.gameHasFocus
-
         onRequestGameFocus: root.setFocusToGame()
         onRequestDockFocus: root.gameHasFocus = false
         onUserSelected: arena.onUserSelected()
