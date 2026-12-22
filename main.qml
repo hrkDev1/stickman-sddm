@@ -23,6 +23,7 @@ Rectangle {
         root.gameHasFocus = false
         arena.setmoveLeft(false)
         arena.setmoveRight(false)
+        arena.setCrouch(false)
         loginDock.focusPassword()
     }
 
@@ -76,16 +77,25 @@ Rectangle {
             } else if (event.key === Qt.Key_D || event.key === Qt.Key_Right) {
                 arena.setmoveRight(true)
                 event.accepted = true
+            } else if (event.key === Qt.Key_W || event.key === Qt.Key_UP) {
+                arena.triggerJump()
+                event.accepted = true 
+            } else if (event.key === Qt.Key_S || event.key === Qt.Key_DOWN) {
+                arena.triggerDash()
+                event.accepted = true 
             }
         }
 
         Keys.onReleased: {
             if (event.isAutoRepeat) return 
-            if (event.key === Qt.Key_A || event.key === Qt.Key_Left) {
+            if (event.key === Qt.Key_A || event.Key === Qt.Key_Left) {
                 arena.setmoveLeft(false)
                 event.accept = true 
             } else if (event.key === Qt.Key_D || event.key === Qt.Key_Right) {
                 arena.setmoveRight(false)
+                event.accepted = true
+            } else if (event.key === Qt.Key_S || event.key === Qt.Key_Down) {
+                arena.setCrouch(false)
                 event.accepted = true
             }
         }

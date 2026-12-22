@@ -12,6 +12,30 @@ Item {
     property real p1Speed: 420
     property real walkPhase: 0 
     property bool initialized: false
+    property bool crouch: false
+    property real p1Y: 0
+    property real p1VelY: 1850
+    property real gravity: 1850
+    property real jumpVel: 680
+    property real dashTimer: 0
+    property int dashDir: 1 
+    property real dashSpeed: 1050
+
+    function setCrouch(active) {crouch = active }
+
+    function triggerJump() {
+        if (p1Y <= 0.1 && !crouch) {
+            p1VelY = jumpVel
+        }
+    }
+
+    function triggerDash() {
+        if (dashCooldown <= 0 && dashTimer <=0){
+            dashDir = (moveRight ? 1 : (moveLeft ? -1 : p1.facing))
+            dashTimer = 0.16
+            dashCooldown = 0.65
+        }
+    }
 
     onWidthChanged: {
         if (!initialized && width > 0) {
@@ -53,15 +77,29 @@ Item {
         repeat: true
         onTriggered: {
             var dt = 0.016
+            if(arena.dashCooldown > 0) arena.dashCooldown = Math.max(0, arena.dashCooldown - dt )
             var dir = (arena.moveRight ? 1 : 0) - (arena.moveLeft ? 1 : 0)
-            var isMoving = dir !== 0
-
-            if (isMoving) {
-                arena.p1X += dir * arena.p1Speed * dt
-                var maxX = Math.max(0, arena.width - p1.width)
-                arena.p1X = Math.max(0, Math.min(maxX, arena.p1X))
-                console.log("dir:", dir, "L:", arena.moveLeft, "R:", arena.moveRight, "x:", arena.p1X)
+            var isDashing = arena.dashTimer > 0
+            var isMoving = dir !== 0 && !isDashing && !arena.crouch
+            
+            if (isDashing) {
+                arena.dashTimer = Math.max(0, arena.dashTimer - dt )
+                arena.p1X += arena.dashDir * arena.dashSpeed * dt 
+            } else if (isMoving) {
+                arena.p1X += dir * arena.p1Speed * dt 
                 arena.walkPhase += 0.18
+            }
+
+            var maxX = Math.max(0,arena.width - p1.width)
+            arena.p1X = Math.max(0, Math.min(maxX , arena.p1X))
+
+            if (arena.p1Y > 0 || arena.p1VelY > 0) {
+                arena.p1Y += arena.p1VelY * dt
+                arena.p1VelY -= arena.gravity * dt
+                if (arena.p1Y <= 0) {
+                    arena.p1Y = 0
+                    arena.p1VelY = 0
+                }
             }
 
             if (p1.x < cpu.x) {
@@ -76,9 +114,14 @@ Item {
 
             arena.breathePhase += 0.055
             var t = (Math.sin(arena.breathePhase) + 1) * 0.5
-            var p1Base = isMoving
-                ? Anim.blendPoses(Anim.POSES.WALK_A, Anim.POSES.WALK_B, (Math.sin(arena.walkPhase) + 1) * 0.5)
-                : Anim.blendPoses(Anim.POSES.IDLE, Anim.POSES.IDLE_BREATHE, t)
+            var isAirborne = arena.p1Y > 1
+            var p1Base = isAirborne
+                ? Anim.POSES.JUMP
+                : (arena.crouch
+                    ? Anim.POSES.CROUCH
+                    : (isMoving
+                        ? Anim.blendPoses(Anim.POSES.WALK_A, Anim.POSES.WALK_B, (Math.sin(arena.walkPhase) + 1) * 0.5)
+                        : Anim.blendPoses(Anim.POSES.IDLE, Anim.POSES.IDLE_BREATHE, t)))
             var p2Base = Anim.blendPoses(Anim.POSES.IDLE, Anim.POSES.IDLE_BREATHE, 1 - t)
 
             var p1Target = arena.targetPoseFor(combat.p1Action)
@@ -137,6 +180,7 @@ Item {
         id: p1
         x: arena.p1X
         anchors.bottom: floorGrid.top
+        anchors.bottomMargin : arena.p1Y 
         neonColor: "#00E5FF"
         coreColor: "#061116"
         facing: 1
