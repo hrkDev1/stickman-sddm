@@ -1,6 +1,7 @@
 import QtQuick 2.15
-import "../characters"
-import "../characters/AnimationController.js" as Anim
+import "../other"
+import "../other/AnimationController.js" as Anim
+import "../other/AIController.js" as AI
 
 Item {
     id: arena
@@ -14,7 +15,7 @@ Item {
     property bool initialized: false
     property bool crouch: false
     property real p1Y: 0
-    property real p1VelY: 1850
+    property real p1VelY: 0
     property real gravity: 1850
     property real jumpVel: 680
     property real dashTimer: 0
@@ -28,6 +29,18 @@ Item {
     property real cpuKnockbackVel: 0 
     property real p1Health: 100
     property real cpuHealth: 100
+    property string aiState: "idle"
+    property real aiDecisionTimer: 0
+    property string aiDifficulty: "normal"
+    property string cpuAttackType: ""
+    property real cpuAttackTimer: 0
+    property bool cpuHitApplied: false
+    property real p1KnockbackVel: 0
+    property real cpuX: 0
+    property bool cpuInitialized: false
+    property real dashCoolldown: 0
+    property real cpuHurtTimer: 0
+    
 
     signal healthChanged(real p1Hp , real cpuHp)
 
@@ -61,10 +74,26 @@ Item {
         }
     }
 
+    function resetRound() {
+        p1Health = 100
+        cpuHealth = 100
+        p1X = width * 0.34 - p1.width * 0.5
+        cpuX = width * 0.66 - cpu.width * 0.5
+        p1Y = 0 ; p1VelY = 0 
+        p1AttackTimer = 0 ; cpuAttackTimer = 0 
+        p1KnockbackVel = 0 ; cpuKnockbackVel = 0 
+        aiState = "idle"
+        healthChanged(p1Health , cpuHealth)
+    }
+
     onWidthChanged: {
         if (!initialized && width > 0) {
             p1X = width * 0.34 - p1.width * 0.5
             initialized = true
+        }
+        if(!cpuInitialized && width > 0 ) {
+            cpuX = width * 0.66 - cpu.width * 0.5
+            cpuInitialized = true
         }
     }
 
@@ -103,23 +132,51 @@ Item {
             var dt = 0.016
             if(arena.dashCooldown > 0) arena.dashCooldown = Math.max(0, arena.dashCooldown - dt )
             var dir = (arena.moveRight ? 1 : 0) - (arena.moveLeft ? 1 : 0)
+            var cpuAttackPose = null
             var isDashing = arena.dashTimer > 0
             var isMoving = dir !== 0 && !isDashing && !arena.crouch
+            var distToP1 = Math.abs((arena.cpuX + cpu.width * 0.5) - (arena.p1X + p1.width * 0.5))
+            cpuAttackPose = null
+
+            if (arena.cpuHurtTimer <= 0 && arena.cpuHealth > 0 && arena.p1Health > 0 ) {
+                arena.aiDecisionTimer -=dt
+                if (arena.aiDecisionTimer <=0){
+                    var d = AI.decide({
+                        difficulty: arena.aiDifficulty , 
+                        distToP1: distToP1,
+                        p1AttackTimer: arena.p1AttackTimer,
+                        cpuAttackTimer: arena.cpuAttackTimer
+                    })
+                    arena.aiState = d.state
+                    arena.aiDecisionTimer = d.nextTimer
+                    if (d.attackType !== ""){
+                        arena.cpuAttackType = d.attackType
+                        arena.cpuAttackTimer = d.attackDuration
+                        arena.cpuHitApplied = false
+                    }
+                }
+            }
+
+            if (arena.cpuAttackTimer <= 0 ) {
+                arena.cpuX += AI.getMoveDelta(arena.aiState , cpu.facing , arena.aiDifficulty , dt)
+                var maxCpuBound = Math.max(0 , arena.width - cpu.width)
+                arena.cpuX = Math.max(0 , Math.min(maxCpuBound , arena.cpuX))
+            }
             
             if (arena.hitstopTimer > 0) {
-                rena.hitstopTimer = Math.max(0 , rena.hitstopTimer - dt)
+                arena.hitstopTimer = Math.max(0 , arena.hitstopTimer - dt)
                 return
             }
 
             if (arena.cpuHurtTimer > 0 ) arena.cpuHurtTimer = Math.max(0 , cpuHurtTimer - dt)
             if (Math.abs(arena.cpuKnockbackVel) > 1) {
                 cpu.x += arena.cpuKnockbackVel * dt
-                arena.cpu.KnockbackVel *=0.82
+                arena.cpuKnockbackVel *=0.82
                 var maxCpuX = Math.max(0 , arena.width - cpu.width)
                 cpu.x = Math.max(0 , Math.min(maxCpuX , cpu.x))
             }
 
-            var p1AttackPosse = null
+            var p1AttackPose = null
 
             if(arena.p1AttackTimer > 0 ) {
                 arena.p1AttackTimer = Math.max(0, arena.p1AttackTimer - dt)
@@ -268,8 +325,4 @@ Item {
         hasHeadband: false
         labelText: "CPU: AI (NORMAL)"
     }
-}
-
-function boo(){
-    print("bhooo yayaya gooogoooo gaaagaaaa ")
 }

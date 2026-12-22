@@ -78,10 +78,10 @@ Rectangle {
             } else if (event.key === Qt.Key_D || event.key === Qt.Key_Right) {
                 arena.setmoveRight(true)
                 event.accepted = true
-            } else if (event.key === Qt.Key_W || event.key === Qt.Key_UP) {
+            } else if (event.key === Qt.Key_W || event.key === Qt.Key_Up) {
                 arena.triggerJump()
                 event.accepted = true 
-            } else if (event.key === Qt.Key_S || event.key === Qt.Key_DOWN) {
+            } else if (event.key === Qt.Key_S || event.key === Qt.Key_Down) {
                 arena.setCrouch(true)
                 event.accepted = true 
             } else if (event.key === Qt.Key_Shift || (event.modifiers & Qt.ShiftModifier && (event.key === Qt.Key_A || event.key === Qt.Key_D))) {
@@ -103,7 +103,7 @@ Rectangle {
             if (event.isAutoRepeat) return 
             if (event.key === Qt.Key_A || event.Key === Qt.Key_Left) {
                 arena.setmoveLeft(false)
-                event.accept = true 
+                event.accepted = true 
             } else if (event.key === Qt.Key_D || event.key === Qt.Key_Right) {
                 arena.setmoveRight(false)
                 event.accepted = true
@@ -127,7 +127,7 @@ Rectangle {
 
         Arena {
             id: arena
-            anchors.top: gameHUD.bottom
+            anchors.top: gameHud.bottom
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -173,7 +173,7 @@ Rectangle {
         onRequestGameFocus: root.setFocusToGame()
         onRequestDockFocus: root.gameHasFocus = false
         onUserSelected: arena.onUserSelected()
-        onSessionSelected: arena.onUserSelected()
+        onSessionSelected: arena.onSessionSelected()
         onLoginSubmitted: arena.triggerLoginClash()
     }
 
