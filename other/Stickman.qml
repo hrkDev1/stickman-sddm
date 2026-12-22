@@ -24,7 +24,7 @@ Item {
     property point footpos: Qt.point(0,0)
 
     onPoseChanged: canvas.requestPaint()
-    onFacingChanged: canvas.requiredPaint()
+    onFacingChanged: canvas.requestPaint()
 
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter

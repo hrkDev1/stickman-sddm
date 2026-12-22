@@ -40,7 +40,7 @@ function getMoveDelta(aiState , facing , difficulty , dt) {
 
 function decide(ctx) {
     var cfg = getConfig(ctx.difficulty);
-    var nextTimer = cfg.reactionBase + Math.random() * cfg.reactionJitter;
+    var nextTimer = cfg.reactiveBase + Math.random() * cfg.reactiveJitter;
 
     if (ctx.p1AttackTimer > 0 && ctx.distToP1 < 150 && Math.random() < cfg.blockChance) {
         return { state: "block", nextTimer: nextTimer, attackType: "", attackDuration: 0 };
@@ -66,8 +66,3 @@ function decide(ctx) {
 
     return { state: "idle", nextTimer: nextTimer, attackType: "", attackDuration: 0 };
 }
-
-function  Boolean() {
-    print("you you yaa yaa goo glooo  gaa gaaa ")
-    print("hmmm yaaaa yaaaa miyauuuuuuuuu , yayaya hui hui hui miyauuuuu , ")
-} 

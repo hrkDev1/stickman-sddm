@@ -170,10 +170,10 @@ Item {
 
             if (arena.cpuHurtTimer > 0 ) arena.cpuHurtTimer = Math.max(0 , cpuHurtTimer - dt)
             if (Math.abs(arena.cpuKnockbackVel) > 1) {
-                cpu.x += arena.cpuKnockbackVel * dt
-                arena.cpuKnockbackVel *=0.82
+                arena.cpuX += arena.cpuKnockbackVel * dt
+                arena.cpuKnockbackVel *= 0.82
                 var maxCpuX = Math.max(0 , arena.width - cpu.width)
-                cpu.x = Math.max(0 , Math.min(maxCpuX , cpu.x))
+                arena.cpuX = Math.max(0 , Math.min(maxCpuX , arena.cpuX))
             }
 
             var p1AttackPose = null
@@ -317,7 +317,7 @@ Item {
 
     Stickman {
         id: cpu
-        x: arena.width * 0.66 - width * 0.5
+        x: arena.cpuX
         anchors.bottom: floorGrid.top
         neonColor: "#FF1744"
         coreColor: "#140609"

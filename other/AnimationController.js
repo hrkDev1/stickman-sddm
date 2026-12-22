@@ -1,4 +1,4 @@
-.PRAGMA library
+.pragma library
 
 var POSES = {
     IDLE: {
@@ -96,6 +96,14 @@ var POSES = {
         rShoulder: -45, rElbow: -15,
         lHip: -48,      lKnee: 25,
         rHip: 42,       rKnee: 15
+    },
+    CROUCH: {
+        torso: 24,
+        headOffset: 6,
+        lShoulder: 35,  lElbow: -110,
+        rShoulder: 45,  rElbow: -115,
+        lHip: -65,      lKnee: 95,
+        rHip: 55,       rKnee: 85
     },
 };
 
