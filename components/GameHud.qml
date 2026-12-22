@@ -11,6 +11,9 @@ Item {
     property int timerSeconds: 99
     property int p1Wins: 0
     property int cpuWins: 0
+    property string p1Name: "PLAYER 1"
+    property string cpuName: "CPU (AI)"
+    property color cpuAccentColor: "#FF1744"
 
     RowLayout {
         anchors.fill: parent
@@ -23,7 +26,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredWidth: 420
             Layout.preferredHeight: 44
-            playerName: "PLAYER 1"
+            playerName: hud.p1Name
             health: hud.p1Health
             accentColor: "#00E5FF"
             mirrored: false
@@ -89,9 +92,9 @@ Item {
             Layout.fillWidth: true
             Layout.preferredWidth: 420
             Layout.preferredHeight: 44
-            playerName: "CPU (AI)"
+            playerName: hud.cpuName
             health: hud.cpuHealth
-            accentColor: "#FF1744"
+            accentColor: hud.cpuAccentColor
             mirrored: true
         }
     }

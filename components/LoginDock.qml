@@ -19,7 +19,7 @@ Rectangle {
 
     signal requestGameFocus()
     signal requestDockFocus()
-    signal userSelected()
+    signal userSelected(string userName)
     signal sessionSelected(string sessionName)
     signal loginSubmitted()
 
@@ -84,8 +84,12 @@ Rectangle {
             currentIndex: userModel.lastIndex >= 0
                           ? userModel.lastIndex : 0
             onActivated: {
-                dock.userSelected()
+                dock.userSelected(userCombo.currentText)
                 dock.focusPassword()
+            }
+            Component.onCompleted: {
+                if (userCombo.currentText !== "")
+                dock.userSelected(userCombo.currentText)
             }
 
             font.pixelSize: 13
@@ -163,7 +167,6 @@ Rectangle {
             }
         }
 
-        // PASSWORD
         TextField {
             id: passwordField
 
@@ -208,7 +211,6 @@ Rectangle {
             Layout.preferredWidth: 180
             Layout.preferredHeight: 38
             onActivated: {
-                dock.userSelected()
                 dock.focusPassword()
                 dock.sessionSelected(sessionCombo.currentText)
             }
@@ -299,7 +301,6 @@ Rectangle {
             }
         }
 
-        // LOGIN BUTTON
         Button {
             id: loginBtn
 
@@ -337,8 +338,7 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
         }
     }
-
-    // ERROR MESSAGE
+    
     Text {
         anchors.bottom: parent.top
         anchors.bottomMargin: 8

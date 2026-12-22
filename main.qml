@@ -17,6 +17,7 @@ Rectangle {
     function setFocusToGame() {
         root.gameHasFocus = true
         arenaFocus.forceActiveFocus()
+        arena.setDemoMode(false)
     }
 
     function setFocusToDock() {
@@ -25,6 +26,7 @@ Rectangle {
         arena.setmoveRight(false)
         arena.setCrouch(false)
         arena.setBlock(false)
+        arena.setDemoMode(true)
         loginDock.focusPassword()
     }
 
@@ -136,6 +138,27 @@ Rectangle {
                 gameHud.p1Health = p1Hp
                 gameHud.cpuHealth = cpuHp
             }
+            onRoundStateChanged: {
+                gameHud.roundNumber = roundNum
+                gameHud.timerSeconds = timerSec
+                gameHud.p1Wins = p1W
+                gameHud.cpuWins = cpuW
+                roundBanner.text = bannerText
+            }
+            onFighterChanged: {
+                gameHud.cpuName = fighterName
+                gameHud.cpuAccentColor = accentColor
+            }
+        }
+
+        Text {
+            id: roundBanner
+            anchors.centerIn: arena
+            color: "#FFFFFF"
+            font.pixelSize: 42
+            font.bold: true
+            font.letterSpacing: 4
+            visible: text !== ""
         }
 
         Rectangle {
@@ -172,8 +195,12 @@ Rectangle {
         dockActive: !root.gameHasFocus
         onRequestGameFocus: root.setFocusToGame()
         onRequestDockFocus: root.gameHasFocus = false
-        onUserSelected: arena.onUserSelected()
-        onSessionSelected: arena.onSessionSelected()
+        onUserSelected: {
+            arena.onUserSelected()
+            arena.setUserName(userName)
+            gameHud.p1Name = userName.toUpperCase()
+        }
+        onSessionSelected: arena.setSession(sessionName)
         onLoginSubmitted: arena.triggerLoginClash()
     }
 

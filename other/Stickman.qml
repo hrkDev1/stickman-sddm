@@ -140,7 +140,7 @@ Item {
                 ctx.moveTo(headX - headRadius , headY - 4)
                 ctx.lineTo(headX + headRadius , headY - 4 )
                 ctx.lineWidth = 4
-                ctx.strokeStyle = fighter,neonColor
+                ctx.strokeStyle = fighter.neonColor
                 ctx.stroke()
 
                 ctx.beginPath()

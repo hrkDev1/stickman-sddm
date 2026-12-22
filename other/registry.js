@@ -2,12 +2,12 @@
 
 function deepFreeze(obj) {
     Object.freeze(obj);
-    Object.keys(obj).forEach(function(key)) {
+    Object.keys(obj).forEach(function(key) {
         var val = obj[key];
         if (val && typeof val == "object" && !Object.isFrozen(val)) {
             deepFreeze(val);
         }
-    }
+    });
     return obj;
 }
 var fighters = deepFreeze({
@@ -203,8 +203,8 @@ var FALLBACK = deepFreeze({
     detection: []
 });
 
-var all_fighters = Object.freeze(
-    Object.keys(fighters).map(function(key){return fighters[key]; }));
+var ALL_FIGHTERS = Object.freeze(
+    Object.keys(fighters).map(function(key) { return fighters[key]; })
 );
 
 function resolveBySessionName(sessionName) {
@@ -230,10 +230,9 @@ function resolveBySessionName(sessionName) {
         visual: FALLBACK.visual,
         combat: FALLBACK.combat,
         detection: FALLBACK.detection
-        });
-    }  
-} 
+    });
+}
 
-function getAllFighters(){
-    return all_fighters;
+function getAllFighters() {
+    return ALL_FIGHTERS;
 }

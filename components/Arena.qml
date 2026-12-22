@@ -2,6 +2,7 @@ import QtQuick 2.15
 import "../other"
 import "../other/AnimationController.js" as Anim
 import "../other/AIController.js" as AI
+import "../other/registry.js" as Registry
 
 Item {
     id: arena
@@ -38,39 +39,90 @@ Item {
     property real p1KnockbackVel: 0
     property real cpuX: 0
     property bool cpuInitialized: false
-    property real dashCoolldown: 0
+    property real dashCooldown: 0
     property real cpuHurtTimer: 0
-    property string derectedSession: ""
+    property string detectedSession: ""
     property var selectedFighter: Registry.FALLBACK
     property bool fighterManuallySelected: false
-    
+
+    // Movie/demo mode runs P1 with AI while typing password; P1 never dies
+    property bool demoMode: true
+    property string p1UserName: "PLAYER 1"
+    property string p1AiState: "idle"
+    property real p1AiDecisionTimer: 0
+    property real p1HurtTimer: 0
+
+    // Round timer & win/loss state
+    property real roundTimer: 99
+    property int lastDisplayedSecond: 99
+    property int roundNumber: 1
+    property int p1Wins: 0
+    property int cpuWins: 0
+    property string roundState: "fighting" // "fighting" | "round_over"
+    property real roundOverTimer: 0
+    property string roundBannerText: ""
+    property int winsToMatch: 3
 
     signal healthChanged(real p1Hp , real cpuHp)
+    signal roundStateChanged(int roundNum, int timerSec, int p1W, int cpuW, string bannerText)
+    signal fighterChanged(string fighterName, string fighterTitle, color accentColor)
+
+    function setDemoMode(active) {
+        if (demoMode === active) return
+        demoMode = active
+        if (!active) {
+            // Fresh match when user switches to playable game mode
+            p1Wins = 0
+            cpuWins = 0
+            roundNumber = 1
+            resetRound()
+        } else {
+            p1AiState = "idle"
+            p1AiDecisionTimer = 0
+            roundBannerText = ""
+            roundState = "fighting"
+            roundTimer = 99
+            lastDisplayedSecond = 99
+            roundStateChanged(roundNumber, 99, p1Wins, cpuWins, "")
+        }
+    }
+
+    function setUserName(name) {
+        var clean = name ? String(name).trim() : ""
+        p1UserName = clean.length > 0 ? clean.toUpperCase() : "PLAYER 1"
+        p1.labelText = p1UserName
+    }
 
     function setBlock(active) {
-        if (p1AttackTimer <=0) {
-            p1Blocking = active 
+        if (demoMode || roundState !== "fighting") return
+        if (p1AttackTimer <= 0) {
+            p1Blocking = active
         }
     }
 
     function triggerAttack(type) {
+        if (demoMode || roundState !== "fighting") return
         if (p1AttackTimer > 0 || p1Blocking || dashTimer > 0 || crouch) return
         p1AttackType = type
         p1AttackTimer = (type == "punch") ? 0.28 : 0.38
-        p1HitApplied = false 
+        p1HitApplied = false
     }
 
-
-    function setCrouch(active) {crouch = active }
+    function setCrouch(active) {
+        if (demoMode) return
+        crouch = active
+    }
 
     function triggerJump() {
+        if (demoMode || roundState !== "fighting") return
         if (p1Y <= 0.1 && !crouch) {
             p1VelY = jumpVel
         }
     }
 
     function triggerDash() {
-        if (dashCooldown <= 0 && dashTimer <=0){
+        if (demoMode || roundState !== "fighting") return
+        if (dashCooldown <= 0 && dashTimer <= 0) {
             dashDir = (moveRight ? 1 : (moveLeft ? -1 : p1.facing))
             dashTimer = 0.16
             dashCooldown = 0.65
@@ -82,17 +134,48 @@ Item {
         cpuHealth = 100
         p1X = width * 0.34 - p1.width * 0.5
         cpuX = width * 0.66 - cpu.width * 0.5
-        p1Y = 0 ; p1VelY = 0 
-        p1AttackTimer = 0 ; cpuAttackTimer = 0 
-        p1KnockbackVel = 0 ; cpuKnockbackVel = 0 
+        p1Y = 0; p1VelY = 0
+        p1AttackTimer = 0; cpuAttackTimer = 0
+        p1AttackType = ""; cpuAttackType = ""
+        p1Blocking = false; crouch = false
+        p1KnockbackVel = 0; cpuKnockbackVel = 0
+        p1HurtTimer = 0; cpuHurtTimer = 0
+        dashTimer = 0
         aiState = "idle"
-        healthChanged(p1Health , cpuHealth)
+        p1AiState = "idle"
+        roundTimer = 99
+        lastDisplayedSecond = 99
+        roundState = "fighting"
+        roundOverTimer = 0
+        roundBannerText = ""
+        healthChanged(p1Health, cpuHealth)
+        roundStateChanged(roundNumber, 99, p1Wins, cpuWins, "")
+    }
+
+    function finishRound(winner, reason) {
+        if (roundState === "round_over") return
+        roundState = "round_over"
+        roundOverTimer = 2.2
+        p1Blocking = false
+        p1AttackTimer = 0
+        cpuAttackTimer = 0
+
+        if (winner === "p1") {
+            p1Wins += 1
+            roundBannerText = (reason === "ko" ? "K.O.! " : "TIME OVER — ") + p1UserName + " WINS"
+        } else if (winner === "cpu") {
+            cpuWins += 1
+            roundBannerText = (reason === "ko" ? "K.O.! " : "TIME OVER — ") + selectedFighter.identity.name + " WINS"
+        } else {
+            roundBannerText = "DRAW"
+        }
+        roundStateChanged(roundNumber, Math.max(0, Math.ceil(roundTimer)), p1Wins, cpuWins, roundBannerText)
     }
 
     function setSession(sessionName) {
-        detecctedSession = sessionName
+        detectedSession = sessionName
         if (!fighterManuallySelected) {
-            applyFighter(Registry.resolveBySessionNaame(sessionName))
+            applyFighter(Registry.resolveBySessionName(sessionName))
         }
     }
 
@@ -102,10 +185,11 @@ Item {
     }
 
     function applyFighter(f) {
-        selectedFighter = f 
+        selectedFighter = f
         cpu.neonColor = f.visual.accent
         cpu.coreColor = f.visual.core
         cpu.labelText = f.identity.name + " // " + f.identity.title
+        fighterChanged(f.identity.name, f.identity.title, f.visual.accent)
         combat.highlightSessionSelection()
     }
 
@@ -153,26 +237,92 @@ Item {
         repeat: true
         onTriggered: {
             var dt = 0.016
-            if(arena.dashCooldown > 0) arena.dashCooldown = Math.max(0, arena.dashCooldown - dt )
-            var dir = (arena.moveRight ? 1 : 0) - (arena.moveLeft ? 1 : 0)
+            if (arena.dashCooldown > 0) arena.dashCooldown = Math.max(0, arena.dashCooldown - dt)
+
+            // Handle pause between rounds before starting next round
+            if (arena.roundState === "round_over") {
+                arena.roundOverTimer -= dt
+                if (arena.roundOverTimer <= 0) {
+                    if (arena.p1Wins >= arena.winsToMatch || arena.cpuWins >= arena.winsToMatch) {
+                        arena.p1Wins = 0
+                        arena.cpuWins = 0
+                        arena.roundNumber = 1
+                    } else {
+                        arena.roundNumber += 1
+                    }
+                    arena.resetRound()
+                }
+                return
+            }
+
+            // Round countdown only ticks during active play (not password/demo mode)
+            if (!arena.demoMode) {
+                arena.roundTimer = Math.max(0, arena.roundTimer - dt)
+                var sec = Math.ceil(arena.roundTimer)
+                if (sec !== arena.lastDisplayedSecond) {
+                    arena.lastDisplayedSecond = sec
+                    arena.roundStateChanged(arena.roundNumber, sec, arena.p1Wins, arena.cpuWins, "")
+                }
+                if (arena.roundTimer <= 0) {
+                    var timeWinner = arena.p1Health > arena.cpuHealth ? "p1"
+                                   : (arena.cpuHealth > arena.p1Health ? "cpu" : "draw")
+                    arena.finishRound(timeWinner, "time")
+                    return
+                }
+            }
+
+            var dir = arena.demoMode ? 0 : ((arena.moveRight ? 1 : 0) - (arena.moveLeft ? 1 : 0))
             var cpuAttackPose = null
-            var isDashing = arena.dashTimer > 0
+            var p1AiMoving = false
+            var isDashing = !arena.demoMode && arena.dashTimer > 0
             var isMoving = dir !== 0 && !isDashing && !arena.crouch
             var distToP1 = Math.abs((arena.cpuX + cpu.width * 0.5) - (arena.p1X + p1.width * 0.5))
-            cpuAttackPose = null
 
-            if (arena.cpuHurtTimer <= 0 && arena.cpuHealth > 0 && arena.p1Health > 0 ) {
-                arena.aiDecisionTimer -=dt
-                if (arena.aiDecisionTimer <=0){
+            // In movie/demo mode, run P1 via AI so both fighters spar seamlessly
+            if (arena.demoMode) {
+                if (arena.p1HurtTimer > 0) arena.p1HurtTimer = Math.max(0, arena.p1HurtTimer - dt)
+                if (arena.p1HurtTimer <= 0) {
+                    arena.p1AiDecisionTimer -= dt
+                    if (arena.p1AiDecisionTimer <= 0) {
+                        var pd = AI.decide({
+                            difficulty: "normal",
+                            distToP1: distToP1,
+                            p1AttackTimer: arena.cpuAttackTimer,
+                            cpuAttackTimer: arena.p1AttackTimer
+                        })
+                        arena.p1AiState = pd.state
+                        arena.p1AiDecisionTimer = pd.nextTimer
+                        arena.p1Blocking = (pd.state === "block")
+                        if (pd.attackType !== "") {
+                            arena.p1AttackType = pd.attackType
+                            arena.p1AttackTimer = pd.attackDuration
+                            arena.p1HitApplied = false
+                        }
+                    }
+                }
+                if (arena.p1AttackTimer <= 0) {
+                    var p1Delta = AI.getMoveDelta(arena.p1AiState, p1.facing, "normal", dt)
+                    if (Math.abs(p1Delta) > 0.01) {
+                        arena.p1X += p1Delta
+                        arena.walkPhase += 0.18
+                        p1AiMoving = true
+                    }
+                }
+            }
+
+            // CPU AI decisions
+            if (arena.cpuHurtTimer <= 0 && arena.cpuHealth > 0 && arena.p1Health > 0) {
+                arena.aiDecisionTimer -= dt
+                if (arena.aiDecisionTimer <= 0) {
                     var d = AI.decide({
-                        difficulty: arena.aiDifficulty , 
+                        difficulty: arena.aiDifficulty,
                         distToP1: distToP1,
                         p1AttackTimer: arena.p1AttackTimer,
                         cpuAttackTimer: arena.cpuAttackTimer
                     })
                     arena.aiState = d.state
                     arena.aiDecisionTimer = d.nextTimer
-                    if (d.attackType !== ""){
+                    if (d.attackType !== "") {
                         arena.cpuAttackType = d.attackType
                         arena.cpuAttackTimer = d.attackDuration
                         arena.cpuHitApplied = false
@@ -180,68 +330,128 @@ Item {
                 }
             }
 
-            if (arena.cpuAttackTimer <= 0 ) {
-                arena.cpuX += AI.getMoveDelta(arena.aiState , cpu.facing , arena.aiDifficulty , dt)
-                var maxCpuBound = Math.max(0 , arena.width - cpu.width)
-                arena.cpuX = Math.max(0 , Math.min(maxCpuBound , arena.cpuX))
+            if (arena.cpuAttackTimer <= 0) {
+                // CPU movement delta: scale by opponent's speed stat
+                arena.cpuX += AI.getMoveDelta(arena.aiState, cpu.facing, arena.aiDifficulty, dt)
+                            * arena.selectedFighter.combat.speed
+                var maxCpuBound = Math.max(0, arena.width - cpu.width)
+                arena.cpuX = Math.max(0, Math.min(maxCpuBound, arena.cpuX))
             }
-            
+
             if (arena.hitstopTimer > 0) {
-                arena.hitstopTimer = Math.max(0 , arena.hitstopTimer - dt)
+                arena.hitstopTimer = Math.max(0, arena.hitstopTimer - dt)
                 return
             }
 
-            if (arena.cpuHurtTimer > 0 ) arena.cpuHurtTimer = Math.max(0 , cpuHurtTimer - dt)
+            if (arena.cpuHurtTimer > 0) arena.cpuHurtTimer = Math.max(0, arena.cpuHurtTimer - dt)
             if (Math.abs(arena.cpuKnockbackVel) > 1) {
                 arena.cpuX += arena.cpuKnockbackVel * dt
                 arena.cpuKnockbackVel *= 0.82
-                var maxCpuX = Math.max(0 , arena.width - cpu.width)
-                arena.cpuX = Math.max(0 , Math.min(maxCpuX , arena.cpuX))
+                var maxCpuX = Math.max(0, arena.width - cpu.width)
+                arena.cpuX = Math.max(0, Math.min(maxCpuX, arena.cpuX))
+            }
+
+            if (Math.abs(arena.p1KnockbackVel) > 1) {
+                arena.p1X += arena.p1KnockbackVel * dt
+                arena.p1KnockbackVel *= 0.82
+            }
+
+            if (arena.cpuAttackTimer > 0) {
+                arena.cpuAttackTimer = Math.max(0, arena.cpuAttackTimer - dt)
+                var cPunch = arena.cpuAttackType === "punch"
+                var cTotal = cPunch ? 0.32 : 0.42
+                var cElapsed = cTotal - arena.cpuAttackTimer
+                if (cElapsed < 0.08) {
+                    cpuAttackPose = cPunch ? Anim.POSES.PUNCH_ACTIVE : Anim.POSES.KICK_ACTIVE
+
+                    if (!arena.cpuHitApplied) {
+                        var cDist = Math.abs((cpu.x + cpu.width * 0.5) - (arena.p1X + p1.width * 0.5))
+                        var cReach = cPunch ? 115 : 138
+                        var facingP1 = (cpu.facing === 1 && arena.p1X >= cpu.x) || (cpu.facing === -1 && arena.p1X <= cpu.x)
+                        if (cDist <= cReach && facingP1) {
+                            arena.cpuHitApplied = true
+                            // CPU hits P1: scale damage by opponent's attack stat
+                            var rawDmg = Math.round((cPunch ? 7 : 11) * arena.selectedFighter.combat.attack)
+                            var cpuDmg = arena.p1Blocking ? Math.max(1, Math.round(rawDmg * 0.25)) : rawDmg
+                            if (arena.demoMode) {
+                                // Never let P1 die in password/demo mode
+                                arena.p1Health = Math.max(30, arena.p1Health - cpuDmg)
+                                if (arena.p1Health <= 30) arena.p1Health = 100
+                            } else {
+                                arena.p1Health = Math.max(0, arena.p1Health - cpuDmg)
+                            }
+                            arena.p1KnockbackVel = cpu.facing * (arena.p1Blocking ? 120 : (cPunch ? 240 : 380))
+                            arena.p1HurtTimer = 0.20
+                            arena.hitstopTimer = cPunch ? 0.03 : 0.05
+                            arena.healthChanged(arena.p1Health, arena.cpuHealth)
+                            if (!arena.demoMode && arena.p1Health <= 0) {
+                                arena.finishRound("cpu", "ko")
+                                return
+                            }
+                        }
+                    }
+                } else {
+                    cpuAttackPose = Anim.POSES.IDLE
+                }
+
+                if (arena.cpuAttackTimer <= 0) {
+                    arena.cpuAttackType = ""
+                }
             }
 
             var p1AttackPose = null
 
-            if(arena.p1AttackTimer > 0 ) {
+            if (arena.p1AttackTimer > 0) {
                 arena.p1AttackTimer = Math.max(0, arena.p1AttackTimer - dt)
                 var isPunch = arena.p1AttackType === "punch"
                 var total = isPunch ? 0.28 : 0.38
                 var elapsed = total - arena.p1AttackTimer
-                if (elapsed < 0.07) {
-                    p1AttackPose = isPunch ? Anim.POSES.PUNCH_WINDUP : Anim.POSES.KICK_ACTIVE
+                if (elapsed < 0.08) {
+                    p1AttackPose = isPunch ? Anim.POSES.PUNCH_ACTIVE : Anim.POSES.KICK_ACTIVE
 
                     if (!arena.p1HitApplied) {
-                        var dist = Math.abs((arena.p1X + p1.width * 0.5 ) - (cpu.x + cpu.width * 0.5))
+                        var dist = Math.abs((arena.p1X + p1.width * 0.5) - (cpu.x + cpu.width * 0.5))
                         var reach = isPunch ? 115 : 138
                         var facingCpu = (p1.facing === 1 && cpu.x >= arena.p1X) || (p1.facing === -1 && cpu.x <= arena.p1X)
                         if (dist <= reach && facingCpu) {
                             arena.p1HitApplied = true
-                            var dmg = isPunch ? 8 : 13
-                            arena.cpuHealth = Math.max(0, arena.cpuHealth - dmg)
+                            // P1 hits CPU: divide damage by opponent's defence stat
+                            var dmg = Math.round((isPunch ? 8 : 13) / arena.selectedFighter.combat.defence)
+                            if (arena.demoMode) {
+                                arena.cpuHealth = Math.max(20, arena.cpuHealth - dmg)
+                                if (arena.cpuHealth <= 20) arena.cpuHealth = 100
+                            } else {
+                                arena.cpuHealth = Math.max(0, arena.cpuHealth - dmg)
+                            }
                             arena.cpuKnockbackVel = p1.facing * (isPunch ? 260 : 420)
                             arena.cpuHurtTimer = 0.22
                             arena.hitstopTimer = isPunch ? 0.035 : 0.055
                             arena.healthChanged(arena.p1Health, arena.cpuHealth)
+                            if (!arena.demoMode && arena.cpuHealth <= 0) {
+                                arena.finishRound("p1", "ko")
+                                return
+                            }
                         }
                     }
                 } else {
                     p1AttackPose = Anim.POSES.IDLE
                 }
 
-                if (arena.p1AttackTimer <= 0){
+                if (arena.p1AttackTimer <= 0) {
                     arena.p1AttackType = ""
                 }
             }
 
             if (isDashing) {
-                arena.dashTimer = Math.max(0, arena.dashTimer - dt )
-                arena.p1X += arena.dashDir * arena.dashSpeed * dt 
+                arena.dashTimer = Math.max(0, arena.dashTimer - dt)
+                arena.p1X += arena.dashDir * arena.dashSpeed * dt
             } else if (isMoving) {
-                arena.p1X += dir * arena.p1Speed * dt 
+                arena.p1X += dir * arena.p1Speed * dt
                 arena.walkPhase += 0.18
             }
 
-            var maxX = Math.max(0,arena.width - p1.width)
-            arena.p1X = Math.max(0, Math.min(maxX , arena.p1X))
+            var maxX = Math.max(0, arena.width - p1.width)
+            arena.p1X = Math.max(0, Math.min(maxX, arena.p1X))
 
             if (arena.p1Y > 0 || arena.p1VelY > 0) {
                 arena.p1Y += arena.p1VelY * dt
@@ -252,32 +462,33 @@ Item {
                 }
             }
 
-            if (p1.x < cpu.x) {
-                p1.facing = 1
-                cpu.facing = -1
+            // Facing: in manual mode face the movement/dash direction; otherwise face opponent
+            if (!arena.demoMode && isDashing) {
+                p1.facing = arena.dashDir
+            } else if (!arena.demoMode && dir !== 0) {
+                p1.facing = dir
             } else {
-                p1.facing = -1
-                cpu.facing = 1
+                p1.facing = (arena.p1X <= arena.cpuX) ? 1 : -1
             }
-
-
+            cpu.facing = (arena.cpuX <= arena.p1X) ? 1 : -1
 
             arena.breathePhase += 0.055
             var t = (Math.sin(arena.breathePhase) + 1) * 0.5
             var isAirborne = arena.p1Y > 1
+            var p1Walk = isMoving || p1AiMoving
             var p1Base = isAirborne
                 ? Anim.POSES.JUMP
                 : (arena.crouch
                     ? Anim.POSES.CROUCH
-                    : (isMoving
+                    : (p1Walk
                         ? Anim.blendPoses(Anim.POSES.WALK_A, Anim.POSES.WALK_B, (Math.sin(arena.walkPhase) + 1) * 0.5)
                         : Anim.blendPoses(Anim.POSES.IDLE, Anim.POSES.IDLE_BREATHE, t)))
             var p2Base = Anim.blendPoses(Anim.POSES.IDLE, Anim.POSES.IDLE_BREATHE, 1 - t)
 
-            var p1Target = arena.targetPoseFor(combat.p1Action)
-            var p2Target = arena.targetPoseFor(combat.p2Action)
+            var p1Target = p1AttackPose || (arena.p1Blocking ? Anim.POSES.BLOCK : arena.targetPoseFor(combat.p1Action))
+            var p2Target = cpuAttackPose || (arena.aiState === "block" ? Anim.POSES.BLOCK : arena.targetPoseFor(combat.p2Action))
 
-            p1.pose = p1Target ? Anim.blendPoses(p1.pose, p1Target, 0.32) : Anim.blendPoses(p1.pose, p1Base, isMoving ? 0.35 : 0.18)
+            p1.pose = p1Target ? Anim.blendPoses(p1.pose, p1Target, 0.32) : Anim.blendPoses(p1.pose, p1Base, p1Walk ? 0.35 : 0.18)
             cpu.pose = p2Target ? Anim.blendPoses(cpu.pose, p2Target, 0.32) : Anim.blendPoses(cpu.pose, p2Base, 0.18)
         }
     }
