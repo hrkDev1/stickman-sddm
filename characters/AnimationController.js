@@ -1,4 +1,4 @@
-.pragma library
+.PRAGMA library
 
 var POSES = {
     IDLE: {

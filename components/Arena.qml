@@ -31,7 +31,7 @@ Item {
 
     signal healthChanged(real p1Hp , real cpuHp)
 
-    fuunction setBlock(active) {
+    function setBlock(active) {
         if (p1AttackTimer <=0) {
             p1Blocking = active 
         }
@@ -268,4 +268,8 @@ Item {
         hasHeadband: false
         labelText: "CPU: AI (NORMAL)"
     }
+}
+
+function boo(){
+    print("bhooo yayaya gooogoooo gaaagaaaa ")
 }
