@@ -40,6 +40,9 @@ Item {
     property bool cpuInitialized: false
     property real dashCoolldown: 0
     property real cpuHurtTimer: 0
+    property string derectedSession: ""
+    property var selectedFighter: Registry.FALLBACK
+    property bool fighterManuallySelected: false
     
 
     signal healthChanged(real p1Hp , real cpuHp)
@@ -84,6 +87,26 @@ Item {
         p1KnockbackVel = 0 ; cpuKnockbackVel = 0 
         aiState = "idle"
         healthChanged(p1Health , cpuHealth)
+    }
+
+    function setSession(sessionName) {
+        detecctedSession = sessionName
+        if (!fighterManuallySelected) {
+            applyFighter(Registry.resolveBySessionNaame(sessionName))
+        }
+    }
+
+    function selectFighter(fighterObj) {
+        fighterManuallySelected = true
+        applyFighter(fighterObj || Registry.FALLBACK)
+    }
+
+    function applyFighter(f) {
+        selectedFighter = f 
+        cpu.neonColor = f.visual.accent
+        cpu.coreColor = f.visual.core
+        cpu.labelText = f.identity.name + " // " + f.identity.title
+        combat.highlightSessionSelection()
     }
 
     onWidthChanged: {

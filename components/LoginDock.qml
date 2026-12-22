@@ -20,7 +20,7 @@ Rectangle {
     signal requestGameFocus()
     signal requestDockFocus()
     signal userSelected()
-    signal sessionSelected()
+    signal sessionSelected(string sessionName)
     signal loginSubmitted()
 
     function submitLogin() {
@@ -210,6 +210,12 @@ Rectangle {
             onActivated: {
                 dock.userSelected()
                 dock.focusPassword()
+                dock.sessionSelected(sessionCombo.currentText)
+            }
+            Component.onCompleted: {
+                if (sessionCombo.currentText !== ""){
+                    dock.sessionSelected(sessionCombo.currentText)
+                }
             }
 
             model: sessionModel
