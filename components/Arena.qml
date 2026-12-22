@@ -326,3 +326,4 @@ Item {
         labelText: "CPU: AI (NORMAL)"
     }
 }
+

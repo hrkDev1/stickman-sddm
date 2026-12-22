@@ -70,22 +70,22 @@ Rectangle {
 
         Keys.onEscapePressed: root.setFocusToDock()
 
-        Keys.onPressed : {
-            if(event.isAutoRepeat) return
-            if (event.key === Qt.Key_A || event.key === Qt.Key_Left) {
+        Keys.onPressed: {
+            if (event.isAutoRepeat) return
+            if (event.key === Qt.Key_Shift || ((event.modifiers & Qt.ShiftModifier) && (event.key === Qt.Key_A || event.key === Qt.Key_D))) {
+                arena.triggerDash()
+                event.accepted = true
+            } else if (event.key === Qt.Key_A || event.key === Qt.Key_Left) {
                 arena.setmoveLeft(true)
                 event.accepted = true
             } else if (event.key === Qt.Key_D || event.key === Qt.Key_Right) {
                 arena.setmoveRight(true)
                 event.accepted = true
-            } else if (event.key === Qt.Key_W || event.key === Qt.Key_Up) {
+            } else if (event.key === Qt.Key_W || event.key === Qt.Key_Up || event.key === Qt.Key_Space) {
                 arena.triggerJump()
-                event.accepted = true 
+                event.accepted = true
             } else if (event.key === Qt.Key_S || event.key === Qt.Key_Down) {
                 arena.setCrouch(true)
-                event.accepted = true 
-            } else if (event.key === Qt.Key_Shift || (event.modifiers & Qt.ShiftModifier && (event.key === Qt.Key_A || event.key === Qt.Key_D))) {
-                arena.triggerDash()
                 event.accepted = true
             } else if (event.key === Qt.Key_J) {
                 arena.triggerAttack("punch")
@@ -98,12 +98,12 @@ Rectangle {
                 event.accepted = true
             }
         }
-
+        
         Keys.onReleased: {
-            if (event.isAutoRepeat) return 
-            if (event.key === Qt.Key_A || event.Key === Qt.Key_Left) {
+            if (event.isAutoRepeat) return
+            if (event.key === Qt.Key_A || event.key === Qt.Key_Left) {
                 arena.setmoveLeft(false)
-                event.accepted = true 
+                event.accepted = true
             } else if (event.key === Qt.Key_D || event.key === Qt.Key_Right) {
                 arena.setmoveRight(false)
                 event.accepted = true
