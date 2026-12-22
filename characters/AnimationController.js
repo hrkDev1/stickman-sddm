@@ -81,6 +81,22 @@ var POSES = {
         lHip: -12,      lKnee: 10,
         rHip: 12,       rKnee: 10
     },
+    JUMP: {
+        torso: 12,
+        headOffset: 0,
+        lShoulder: -65, lElbow: -85,
+        rShoulder: 55,  rElbow: -85,
+        lHip: -45,      lKnee: 75,
+        rHip: 35,       rKnee: 65
+    },
+    CROUCH: {
+        torso: 24,
+        headOffset: 6,
+        lShoulder: 10,  lElbow: -120,
+        rShoulder: 35,  rElbow: -125,
+        lHip: -55,      lKnee: 95,
+        rHip: 45,       rKnee: 90
+    },
 };
 
 function lerp(a, b, t) {

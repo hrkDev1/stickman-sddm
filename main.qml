@@ -21,6 +21,8 @@ Rectangle {
 
     function setFocusToDock() {
         root.gameHasFocus = false
+        arena.setmoveLeft(false)
+        arena.setmoveRight(false)
         loginDock.focusPassword()
     }
 
@@ -48,7 +50,6 @@ Rectangle {
         font.letterSpacing: 3
     }
 
-    // Game arena
     FocusScope {
         id: arenaFocus
 
@@ -67,6 +68,28 @@ Rectangle {
 
         Keys.onEscapePressed: root.setFocusToDock()
 
+        Keys.onPressed : {
+            if(event.isAutoRepeat) return
+            if (event.key === Qt.Key_A || event.key === Qt.Key_Left) {
+                arena.setmoveLeft(true)
+                event.accepted = true
+            } else if (event.key === Qt.Key_D || event.key === Qt.Key_Right) {
+                arena.setmoveRight(true)
+                event.accepted = true
+            }
+        }
+
+        Keys.onReleased: {
+            if (event.isAutoRepeat) return 
+            if (event.key === Qt.Key_A || event.key === Qt.Key_Left) {
+                arena.setmoveLeft(false)
+                event.accept = true 
+            } else if (event.key === Qt.Key_D || event.key === Qt.Key_Right) {
+                arena.setmoveRight(false)
+                event.accepted = true
+            }
+        }
+
         GameHud {
             id : gameHud
             anchors.top: parent.top
@@ -84,7 +107,6 @@ Rectangle {
             anchors.bottom: parent.bottom
         }
 
-        // Focus indicator
         Rectangle {
             anchors.top: gameHud.bottom
             anchors.topMargin: 12
