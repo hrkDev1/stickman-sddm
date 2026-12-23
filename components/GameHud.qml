@@ -8,7 +8,7 @@ Item {
     property real p1Health: 100
     property real cpuHealth: 100
     property int roundNumber: 1
-    property int timerSeconds: 99
+    property int timerSeconds: 60
     property int p1Wins: 0
     property int cpuWins: 0
     property string p1Name: "PLAYER 1"

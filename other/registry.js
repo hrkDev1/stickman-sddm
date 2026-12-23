@@ -235,4 +235,5 @@ function resolveBySessionName(sessionName) {
 
 function getAllFighters() {
     return ALL_FIGHTERS;
+
 }

@@ -35,6 +35,8 @@ function getMoveDelta(aiState , facing , difficulty , dt) {
     var cfg = getConfig(difficulty);
     if (aiState === "approach") return facing * cfg.speed * dt;
     if (aiState === "retreat") return -facing * cfg.speed * 0.75 * dt ;
+    if (aiState === "footsie_in") return facing * cfg.speed * 0.65 * dt ; 
+    if (aiState === "footsie_out" ) return -facing * cfg.speed * 0.45 * dt ;
     return 0;
 }
 
@@ -79,4 +81,19 @@ function decide(ctx) {
     }
 
     return { state: "idle", nextTimer: nextTimer, attackType: "", attackDuration: 0 };
+}
+
+function getMemory(id) {
+    var key = id || "default";
+    if (!MEMORY[key]) {
+        MEMORY[KEY] = {
+            lastState: "idle",
+            lastAttack: "",
+            sameAttackStreak: 0,
+            idleStreak: 0,
+            recentP1Attacks: 0
+        }
+    }
+    return MEMORY[key]
+
 }

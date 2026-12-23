@@ -53,8 +53,9 @@ Item {
     property real p1HurtTimer: 0
 
     // Round timer & win/loss state
-    property real roundTimer: 99
-    property int lastDisplayedSecond: 99
+    property real roundTimer: 60
+    property real roundStartMs: 0
+    property int lastDisplayedSecond: 60
     property int roundNumber: 1
     property int p1Wins: 0
     property int cpuWins: 0
@@ -84,9 +85,9 @@ Item {
             p1AiDecisionTimer = 0
             roundBannerText = ""
             roundState = "fighting"
-            roundTimer = 99
-            lastDisplayedSecond = 99
-            roundUpdated(roundNumber, 99, p1Wins, cpuWins, "")
+            roundTimer = 60
+            lastDisplayedSecond = 60
+            roundUpdated(roundNumber, 60, p1Wins, cpuWins, "")
         }
     }
 
@@ -109,6 +110,7 @@ Item {
         p1AttackType = type
         p1AttackTimer = (type == "punch") ? 0.28 : 0.38
         p1HitApplied = false
+        sfx.playSwing()
     }
 
     function setCrouch(active) {
@@ -129,6 +131,7 @@ Item {
             dashDir = (moveRight ? 1 : (moveLeft ? -1 : p1.facing))
             dashTimer = 0.16
             dashCooldown = 0.65
+            sfx.playDash()
         }
     }
 
@@ -146,19 +149,23 @@ Item {
         dashTimer = 0
         aiState = "idle"
         p1AiState = "idle"
-        roundTimer = 99
-        lastDisplayedSecond = 99
+        roundTimer = 60
+        roundStartMs = Date.now()
+        lastDisplayedSecond = 60
         roundState = "fighting"
         roundOverTimer = 0
         roundBannerText = ""
+        bgManager.randomize()
+        if (!demoMode) sfx.playRoundBell()
         healthChanged(p1Health, cpuHealth)
-        roundUpdated(roundNumber, 99, p1Wins, cpuWins, "")
+        roundUpdated(roundNumber, 60, p1Wins, cpuWins, "")
     }
 
     function finishRound(winner, reason) {
         if (roundState === "round_over") return
         roundState = "round_over"
         roundOverTimer = 2.2
+        sfx.playKO()
         p1Blocking = false
         p1AttackTimer = 0
         cpuAttackTimer = 0
@@ -233,6 +240,13 @@ Item {
         return null
     }
 
+    property alias muted: sfx.muted
+    function toggleMute() { sfx.toggleMute() }
+
+    SoundManager {
+        id: sfx
+    }
+
     BackgroundManager {
         id: bgManager
         anchors.fill: parent
@@ -261,13 +275,16 @@ Item {
                     } else {
                         arena.roundNumber += 1
                     }
+                    if (!demoMode) sfx.playRoundBell()
                     arena.resetRound()
                 }
                 return
             }
 
             if (!arena.demoMode) {
-                arena.roundTimer = Math.max(0, arena.roundTimer - dt)
+                if (arena.roundStartMs <= 0) arena.roundStartMs = Date.now()
+                var elapsedSec = (Date.now() - arena.roundStartMs) / 1000.0
+                arena.roundTimer = Math.max(0, 60.0 - elapsedSec)
                 var sec = Math.ceil(arena.roundTimer)
                 if (sec !== arena.lastDisplayedSecond) {
                     arena.lastDisplayedSecond = sec
@@ -396,8 +413,10 @@ Item {
                             arena.hitstopTimer = cPunch ? 0.03 : 0.05
                             p1.triggerHitFlash()
                             arena.spawnHitBurst((p1.x + p1.width * 0.5 + cpu.x + cpu.width * 0.5) * 0.5, arena.height - 175, cpu.neonColor)
+                            if (arena.p1Blocking) sfx.playBlock()
+                            else sfx.playHit(cPunch)
                             arena.showDamage(p1.x + p1.width * 0.5, arena.height - 190, cpuDmg, cpu.neonColor, arena.p1Blocking)
-                            arena.spawnSpark((arena.p1X + arena.cpuX + cpu.width) * 0.5, arena.height - arena.floorHeight - 90, "#00E5FF")
+                            arena.spawnSpark((arena.p1X + arena.cpuX + cpu.width) * 0.5, arena.height - floorGrid.height - 90, "#00E5FF")
                             arena.healthChanged(arena.p1Health, arena.cpuHealth)
                             if (!arena.demoMode && arena.p1Health <= 0) {
                                 arena.finishRound("cpu", "ko")
@@ -442,8 +461,9 @@ Item {
                             arena.hitstopTimer = isPunch ? 0.035 : 0.055
                             cpu.triggerHitFlash()
                             arena.spawnHitBurst((p1.x + p1.width * 0.5 + cpu.x + cpu.width * 0.5) * 0.5, arena.height - 175, p1.neonColor)
+                            sfx.playHit(isPunch)
                             arena.showDamage(cpu.x + cpu.width * 0.5, arena.height - 190, dmg, p1.neonColor, false)
-                            arena.spawnSpark((arena.p1X + arena.cpuX + cpu.width) * 0.5, arena.height - arena.floorHeight - 90, arena.p1Blocking ? "#FFFFFF" : arena.selectedFighter.visual.accent)
+                            arena.spawnSpark((arena.p1X + arena.cpuX + cpu.width) * 0.5, arena.height - floorGrid.height - 90, arena.selectedFighter.visual.accent)
                             arena.healthChanged(arena.p1Health, arena.cpuHealth)
                             if (!arena.demoMode && arena.cpuHealth <= 0) {
                                 arena.finishRound("p1", "ko")
@@ -460,23 +480,6 @@ Item {
                 }
             }
 
-            var p1Center = arena.p1X + p1.width * 0.5
-            var cpuCenter = arena.cpuX + cpu.width * 0.5
-            var minSep = 64
-            var sepDist = cpuCenter = p1Center
-
-            if (Math.abs(sepDist) < minSep) {
-                var overlap = (minSep - Math.abs(sepDist)) * 0.5
-                var pushDir = (sepDist >= 0) ? 1: -1
-                arena.p1X -= pushDir * overlap
-                arena.cpuX += pushDir * overlap
-
-                var maxp1 = Math.max(0 , arena.width - p1.width)
-                var maxCpu = Math.max(0 , arena.width - cpu.width)
-                arena.p1X = Math.max(0 , Math.min(maxP1 , arena.p1X))
-                arena.cpuX = Math.max(0 , Math.min(maxCpu , arena.cpuX))
-            }
-
             if (isDashing) {
                 arena.dashTimer = Math.max(0, arena.dashTimer - dt)
                 arena.p1X += arena.dashDir * arena.dashSpeed * dt
@@ -485,8 +488,24 @@ Item {
                 arena.walkPhase += 0.18
             }
 
-            var maxX = Math.max(0, arena.width - p1.width)
-            arena.p1X = Math.max(0, Math.min(maxX, arena.p1X))
+            // Solid barrier between both fighters on ground level so they never overlap
+            if (arena.p1Y < 90) {
+                var p1Center = arena.p1X + p1.width * 0.5
+                var cpuCenter = arena.cpuX + cpu.width * 0.5
+                var minSep = 96
+                var sepDist = cpuCenter - p1Center
+                if (Math.abs(sepDist) < minSep) {
+                    var overlap = (minSep - Math.abs(sepDist)) * 0.5
+                    var pushDir = (sepDist >= 0) ? 1 : -1
+                    arena.p1X -= pushDir * overlap
+                    arena.cpuX += pushDir * overlap
+                }
+            }
+
+            var maxP1 = Math.max(0, arena.width - p1.width)
+            var maxCpu = Math.max(0, arena.width - cpu.width)
+            arena.p1X = Math.max(0, Math.min(maxP1, arena.p1X))
+            arena.cpuX = Math.max(0, Math.min(maxCpu, arena.cpuX))
 
             if (arena.p1Y > 0 || arena.p1VelY > 0) {
                 arena.p1Y += arena.p1VelY * dt

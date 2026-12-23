@@ -56,28 +56,6 @@ Item {
         opacity: 0.22
     }
 
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: 6
-        width: tagText.implicitWidth + 16
-        height: 20
-        radius: 4
-        color: "#CC070B10"
-        border.width: 1
-        border.color: fighter.neonColor
-
-        Text {
-            id: tagText
-            anchors.centerIn: parent
-            text: fighter.labelText
-            color: fighter.neonColor
-            font.pixelSize: 10
-            font.bold: true
-            font.letterSpacing: 1
-        }
-    }
-
     Canvas {
         id: canvas
         anchors.fill: parent

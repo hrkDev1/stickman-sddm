@@ -311,4 +311,7 @@ Rectangle {
     Component.onCompleted: {
         root.setFocusToDock()
     }
+    function boo() {
+        prinf("bhooo bhoooo miyauuuu miyauuuu ")
+    }
 }
