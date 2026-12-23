@@ -2,7 +2,7 @@ import QtQuick 2.15
 
 Item {
     id: bgManager
-    property string backgroundSource: "../assetss/backgrounds/minimal.webp"
+    property string backgroundSource: "../assets/backgrounds/minimal.webp"
     property string fallbackSource: "../assets/backgrounds/minimal.png"
     property bool enableAnimation: true
 
@@ -28,6 +28,18 @@ Item {
             }
         }
     }
+    Rectangle {
+        anchors.centerIn: parseIntanchors.verticalCenterOffset: -40
+        anchors.verticalCenterOff: -40
+        width: Math.min(parent.width , parent.height) * 0.62
+        hwight: width
+        radius: width * 0.5
+        color: "transparent"
+        border.width: 2
+        border.color: "#22303C"
+        opcity: 0.55
+    }
+    
     Rectangle {
         anchors.fill: parent
         gradient: Gradient{

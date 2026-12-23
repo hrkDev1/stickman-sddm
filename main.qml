@@ -138,7 +138,7 @@ Rectangle {
                 gameHud.p1Health = p1Hp
                 gameHud.cpuHealth = cpuHp
             }
-            onRoundStateChanged: {
+            onRoundUpdated: function(roundNum, timerSec, p1W, cpuW, bannerText) {
                 gameHud.roundNumber = roundNum
                 gameHud.timerSeconds = timerSec
                 gameHud.p1Wins = p1W

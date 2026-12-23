@@ -64,7 +64,7 @@ Item {
     property int winsToMatch: 3
 
     signal healthChanged(real p1Hp , real cpuHp)
-    signal roundStateChanged(int roundNum, int timerSec, int p1W, int cpuW, string bannerText)
+    signal roundUpdated(int roundNum, int timerSec, int p1W, int cpuW, string bannerText)
     signal fighterChanged(string fighterName, string fighterTitle, color accentColor)
 
     function setDemoMode(active) {
@@ -83,7 +83,7 @@ Item {
             roundState = "fighting"
             roundTimer = 99
             lastDisplayedSecond = 99
-            roundStateChanged(roundNumber, 99, p1Wins, cpuWins, "")
+            roundUpdated(roundNumber, 99, p1Wins, cpuWins, "")
         }
     }
 
@@ -149,7 +149,7 @@ Item {
         roundOverTimer = 0
         roundBannerText = ""
         healthChanged(p1Health, cpuHealth)
-        roundStateChanged(roundNumber, 99, p1Wins, cpuWins, "")
+        roundUpdated(roundNumber, 99, p1Wins, cpuWins, "")
     }
 
     function finishRound(winner, reason) {
@@ -169,7 +169,7 @@ Item {
         } else {
             roundBannerText = "DRAW"
         }
-        roundStateChanged(roundNumber, Math.max(0, Math.ceil(roundTimer)), p1Wins, cpuWins, roundBannerText)
+        roundUpdated(roundNumber, Math.max(0, Math.ceil(roundTimer)), p1Wins, cpuWins, roundBannerText)
     }
 
     function setSession(sessionName) {
@@ -239,7 +239,6 @@ Item {
             var dt = 0.016
             if (arena.dashCooldown > 0) arena.dashCooldown = Math.max(0, arena.dashCooldown - dt)
 
-            // Handle pause between rounds before starting next round
             if (arena.roundState === "round_over") {
                 arena.roundOverTimer -= dt
                 if (arena.roundOverTimer <= 0) {
@@ -255,13 +254,12 @@ Item {
                 return
             }
 
-            // Round countdown only ticks during active play (not password/demo mode)
             if (!arena.demoMode) {
                 arena.roundTimer = Math.max(0, arena.roundTimer - dt)
                 var sec = Math.ceil(arena.roundTimer)
                 if (sec !== arena.lastDisplayedSecond) {
                     arena.lastDisplayedSecond = sec
-                    arena.roundStateChanged(arena.roundNumber, sec, arena.p1Wins, arena.cpuWins, "")
+                    arena.roundUpdated(arena.roundNumber, sec, arena.p1Wins, arena.cpuWins, "")
                 }
                 if (arena.roundTimer <= 0) {
                     var timeWinner = arena.p1Health > arena.cpuHealth ? "p1"
@@ -278,7 +276,6 @@ Item {
             var isMoving = dir !== 0 && !isDashing && !arena.crouch
             var distToP1 = Math.abs((arena.cpuX + cpu.width * 0.5) - (arena.p1X + p1.width * 0.5))
 
-            // In movie/demo mode, run P1 via AI so both fighters spar seamlessly
             if (arena.demoMode) {
                 if (arena.p1HurtTimer > 0) arena.p1HurtTimer = Math.max(0, arena.p1HurtTimer - dt)
                 if (arena.p1HurtTimer <= 0) {
@@ -310,7 +307,6 @@ Item {
                 }
             }
 
-            // CPU AI decisions
             if (arena.cpuHurtTimer <= 0 && arena.cpuHealth > 0 && arena.p1Health > 0) {
                 arena.aiDecisionTimer -= dt
                 if (arena.aiDecisionTimer <= 0) {
@@ -331,7 +327,6 @@ Item {
             }
 
             if (arena.cpuAttackTimer <= 0) {
-                // CPU movement delta: scale by opponent's speed stat
                 arena.cpuX += AI.getMoveDelta(arena.aiState, cpu.facing, arena.aiDifficulty, dt)
                             * arena.selectedFighter.combat.speed
                 var maxCpuBound = Math.max(0, arena.width - cpu.width)
@@ -366,15 +361,14 @@ Item {
 
                     if (!arena.cpuHitApplied) {
                         var cDist = Math.abs((cpu.x + cpu.width * 0.5) - (arena.p1X + p1.width * 0.5))
-                        var cReach = cPunch ? 115 : 138
-                        var facingP1 = (cpu.facing === 1 && arena.p1X >= cpu.x) || (cpu.facing === -1 && arena.p1X <= cpu.x)
+                        var cReach = cPunch ? 145 : 170
+                        var facingP1 = (cpu.facing === 1 && arena.p1X >= cpu.x - 16) || (cpu.facing === -1 && arena.p1X <= cpu.x + 16)
                         if (cDist <= cReach && facingP1) {
                             arena.cpuHitApplied = true
-                            // CPU hits P1: scale damage by opponent's attack stat
+
                             var rawDmg = Math.round((cPunch ? 7 : 11) * arena.selectedFighter.combat.attack)
                             var cpuDmg = arena.p1Blocking ? Math.max(1, Math.round(rawDmg * 0.25)) : rawDmg
                             if (arena.demoMode) {
-                                // Never let P1 die in password/demo mode
                                 arena.p1Health = Math.max(30, arena.p1Health - cpuDmg)
                                 if (arena.p1Health <= 30) arena.p1Health = 100
                             } else {
@@ -383,6 +377,8 @@ Item {
                             arena.p1KnockbackVel = cpu.facing * (arena.p1Blocking ? 120 : (cPunch ? 240 : 380))
                             arena.p1HurtTimer = 0.20
                             arena.hitstopTimer = cPunch ? 0.03 : 0.05
+                            p1.triggerHitFlash()
+                            arena.spawnHitBurst((p1.x + p1.width * 0.5 + cpu.x + cpu.width * 0.5) * 0.5, arena.height - 175, cpu.neonColor)
                             arena.healthChanged(arena.p1Health, arena.cpuHealth)
                             if (!arena.demoMode && arena.p1Health <= 0) {
                                 arena.finishRound("cpu", "ko")
@@ -411,11 +407,10 @@ Item {
 
                     if (!arena.p1HitApplied) {
                         var dist = Math.abs((arena.p1X + p1.width * 0.5) - (cpu.x + cpu.width * 0.5))
-                        var reach = isPunch ? 115 : 138
-                        var facingCpu = (p1.facing === 1 && cpu.x >= arena.p1X) || (p1.facing === -1 && cpu.x <= arena.p1X)
+                        var reach = isPunch ? 145 : 170
+                        var facingCpu = (p1.facing === 1 && cpu.x >= arena.p1X - 16) || (p1.facing === -1 && cpu.x <= arena.p1X + 16)
                         if (dist <= reach && facingCpu) {
                             arena.p1HitApplied = true
-                            // P1 hits CPU: divide damage by opponent's defence stat
                             var dmg = Math.round((isPunch ? 8 : 13) / arena.selectedFighter.combat.defence)
                             if (arena.demoMode) {
                                 arena.cpuHealth = Math.max(20, arena.cpuHealth - dmg)
@@ -426,6 +421,8 @@ Item {
                             arena.cpuKnockbackVel = p1.facing * (isPunch ? 260 : 420)
                             arena.cpuHurtTimer = 0.22
                             arena.hitstopTimer = isPunch ? 0.035 : 0.055
+                            cpu.triggerHitFlash()
+                            arena.spawnHitBurst((p1.x + p1.width * 0.5 + cpu.x + cpu.width * 0.5) * 0.5, arena.height - 175, p1.neonColor)
                             arena.healthChanged(arena.p1Health, arena.cpuHealth)
                             if (!arena.demoMode && arena.cpuHealth <= 0) {
                                 arena.finishRound("p1", "ko")
@@ -462,20 +459,24 @@ Item {
                 }
             }
 
-            // Facing: in manual mode face the movement/dash direction; otherwise face opponent
+            // Hysteresis deadzone prevents rapid flip-flicker/lag when crossing each other
+            var dx = arena.cpuX - arena.p1X
             if (!arena.demoMode && isDashing) {
                 p1.facing = arena.dashDir
             } else if (!arena.demoMode && dir !== 0) {
                 p1.facing = dir
-            } else {
-                p1.facing = (arena.p1X <= arena.cpuX) ? 1 : -1
+            } else if (Math.abs(dx) > 22) {
+                p1.facing = (dx > 0) ? 1 : -1
             }
-            cpu.facing = (arena.cpuX <= arena.p1X) ? 1 : -1
+            if (Math.abs(dx) > 22) {
+                cpu.facing = (dx < 0) ? 1 : -1
+            }
 
             arena.breathePhase += 0.055
             var t = (Math.sin(arena.breathePhase) + 1) * 0.5
             var isAirborne = arena.p1Y > 1
             var p1Walk = isMoving || p1AiMoving
+            p1.swayPhase += isDashing ? 0.36 : (p1Walk ? 0.22 : 0.08)
             var p1Base = isAirborne
                 ? Anim.POSES.JUMP
                 : (arena.crouch
@@ -559,5 +560,84 @@ Item {
         hasHeadband: false
         labelText: "CPU: AI (NORMAL)"
     }
+
+    function spawnHitBurst(cx, cy, color) {
+        hitBurst.x = cx - hitBurst.width * 0.5
+        hitBurst.y = cy - hitBurst.height * 0.5
+        hitBurst.border.color = color
+        hitBurstAnim.restart()
+    }
+
+    Rectangle {
+        id: hitBurst
+        width: 90
+        height: 90
+        radius: 45
+        color: "transparent"
+        border.width: 4
+        border.color: "#00E5FF"
+        opacity: 0
+        scale: 0.2
+
+        ParallelAnimation {
+            id: hitBurstAnim
+            NumberAnimation {
+                target: hitBurst
+                property: "scale"
+                from: 0.25
+                to: 1.55
+                duration: 240
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: hitBurst
+                property: "opacity"
+                from: 0.95
+                to: 0.0
+                duration: 240
+                easing.type: Easing.OutQuad
+            }
+        }
+    }
+    Text {
+        id: dmgPopup
+        text: ""
+        color: "#FFFFFF"
+        font.pixelSize: 22
+        font.bold: true
+        opacity: 0
+        z: 10
+    
+        ParallelAnimation {
+            id: dmgAnim
+            NumberAnimation {
+                target: dmgPopup; property: "y"
+                from: dmgPopup.y; to: dmgPopup.y - 46
+                duration: 420; easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: dmgPopup; property: "opacity"
+                from: 1.0; to: 0.0
+                duration: 420; easing.type: Easing.InQuad
+            }
+        }
+        SequentialAnimation {
+            id: shakeAnim
+            NumberAnimation {target: arena ; property: "x" ; to: -5; duration:35}
+            NumberAnimation{target:arena ; property: "x" ; to: 5; duration: 35}
+            NumberAnimation { target: arena; property: "x"; to: -3; duration: 35 }
+            NumberAnimation { target: arena; property: "x"; to: 0; duration: 35 }
+        }
+        function showDamage(ctx , cy , amount , color , blocked) {
+            dmgPopup.text = blocked ? ("BLOCK -" + amount )
+            dmgPopup.color = blocked ? "#9FB3C8" : color
+            dmgPopup.x = cx - dmgPopup.implicitWidth * 0.5
+            dmgPopup.y = cy - 60
+            dmgAnim.restart()
+            if (!blocked) shakeAnim.restart()
+        }
+    }    
+
+    
 }
 

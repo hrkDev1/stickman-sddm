@@ -32,11 +32,30 @@ Item {
         radius:2
 
         Rectangle {
+            id: trail
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: bar.mirrored ? undefined : parent.left
+            anchors.right: bar.mirrored ? parent.right : undefined
+            anchors.margins: 2
+            width: Math.max(0 , (parent.width - 4 ) * (bar.health / bar.maxHealth))
+            color: "#FFFFFF"
+            opacity: 0.45
+
+            Behavior  on width {
+                Number on width {
+                    NumberAnimation {duration : 480 ; easing-type: Easing.outCubic}
+                }
+            }
+        }
+
+
+        Rectangle {
             id: fill
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.left: bar.mirrored ? undefined: parent.left
-            anchors.right: bar.mirrored ? parent.right: undefined
+            anchors.left: bar.mirrored ? undefined : parent.left
+            anchors.right: bar.mirrored ? parent.right : undefined
             anchors.margins: 2
             width: Math.max(0 , (parent.width - 4)* (bar.health / bar.maxHealth))
             color: bar.accentColor

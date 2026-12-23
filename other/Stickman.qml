@@ -3,33 +3,63 @@ import "AnimationController.js" as Anim
 
 Item {
     id: fighter
-    width: 220
-    height: 240
+    width: 270
+    height: 300
 
     property color neonColor: "#00E5FF"
-    property color coreColor:"#081218"
-    property int facing: 1 
+    property color coreColor: "#081218"
+    property int facing: 1
     property bool hasHeadband: false
     property string labelText: "P1: USER"
     property var pose: Anim.POSES.IDLE
+    property real swayPhase: 0
+    property real hitFlash: 0
 
-    readonly property real torsoLen: 56
-    readonly property real headRadius: 15
-    readonly property real upperArmLen: 34
-    readonly property real lowerArmLen: 32
-    readonly property real thighLen: 42
-    readonly property real shinLen: 42
+    readonly property real torsoLen: 70
+    readonly property real headRadius: 19
+    readonly property real upperArmLen: 42
+    readonly property real lowerArmLen: 40
+    readonly property real thighLen: 52
+    readonly property real shinLen: 52
 
-    property point handPos: Qt.point(0,0)
-    property point footpos: Qt.point(0,0)
+    property point handPos: Qt.point(0, 0)
+    property point footpos: Qt.point(0, 0)
 
     onPoseChanged: canvas.requestPaint()
     onFacingChanged: canvas.requestPaint()
+    onHitFlashChanged: canvas.requestPaint()
+    onNeonColorChanged: canvas.requestPaint()
+
+    function triggerHitFlash() {
+        flashAnim.restart()
+    }
+
+    NumberAnimation {
+        id: flashAnim
+        target: fighter
+        property: "hitFlash"
+        from: 1.0
+        to: 0.0
+        duration: 180
+        easing.type: Easing.OutQuad
+    }
+
+    // Subtle neon ground glow under feet
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: -4
+        width: 110
+        height: 12
+        radius: 6
+        color: fighter.neonColor
+        opacity: 0.22
+    }
 
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: 8
+        anchors.topMargin: 6
         width: tagText.implicitWidth + 16
         height: 20
         radius: 4
@@ -59,9 +89,9 @@ Item {
 
             var deg = Math.PI / 180
             var p = fighter.pose
+            var strokeNeon = fighter.hitFlash > 0.25 ? "#FFFFFF" : fighter.neonColor
 
             var hipX = width * 0.5
-            var baseHipY = height - 86
 
             function dir(angleDeg, len) {
                 var a = angleDeg * deg
@@ -84,8 +114,8 @@ Item {
             var shoulderX = Math.sin(torsoA) * torsoLen
             var shoulderY = hipY - Math.cos(torsoA) * torsoLen + p.headOffset
 
-            var headX = shoulderX + Math.sin(torsoA) * (headRadius + 6)
-            var headY = shoulderY - Math.cos(torsoA) * (headRadius + 6)
+            var headX = shoulderX + Math.sin(torsoA) * (headRadius + 7)
+            var headY = shoulderY - Math.cos(torsoA) * (headRadius + 7)
 
             var lElbowOff = dir(p.lShoulder, upperArmLen)
             var lHandOff = dir(p.lShoulder + p.lElbow, lowerArmLen)
@@ -96,62 +126,75 @@ Item {
                 ctx.lineCap = "round"
                 ctx.lineJoin = "round"
 
-                ctx.strokeStyle = fighter.neonColor
-                ctx.globalAlpha = 0.28
-                ctx.lineWidth = w + 10
+                ctx.strokeStyle = strokeNeon
+                ctx.globalAlpha = fighter.hitFlash > 0.25 ? 0.5 : 0.28
+                ctx.lineWidth = w + 12
                 ctx.beginPath()
                 ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3)
                 ctx.stroke()
 
                 ctx.globalAlpha = 1.0
-                ctx.lineWidth = w + 3
+                ctx.lineWidth = w + 3.5
                 ctx.stroke()
 
                 ctx.strokeStyle = fighter.coreColor
-                ctx.lineWidth = w - 2
+                ctx.lineWidth = w - 2.5
                 ctx.stroke()
             }
 
-            drawLimb(0, hipY, lKneeOff.x, hipY + lKneeOff.y, lKneeOff.x + lFootOff.x, hipY + lKneeOff.y + lFootOff.y, 8)
-            drawLimb(shoulderX, shoulderY, shoulderX + lElbowOff.x, shoulderY + lElbowOff.y, shoulderX + lElbowOff.x + lHandOff.x, shoulderY + lElbowOff.y + lHandOff.y, 7)
+            drawLimb(0, hipY, lKneeOff.x, hipY + lKneeOff.y, lKneeOff.x + lFootOff.x, hipY + lKneeOff.y + lFootOff.y, 10)
+            drawLimb(shoulderX, shoulderY, shoulderX + lElbowOff.x, shoulderY + lElbowOff.y, shoulderX + lElbowOff.x + lHandOff.x, shoulderY + lElbowOff.y + lHandOff.y, 9)
 
             ctx.lineCap = "round"
-            ctx.strokeStyle = fighter.neonColor
-            ctx.globalAlpha = 0.28
-            ctx.lineWidth = 22
+            ctx.strokeStyle = strokeNeon
+            ctx.globalAlpha = fighter.hitFlash > 0.25 ? 0.5 : 0.28
+            ctx.lineWidth = 26
             ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(shoulderX, shoulderY); ctx.stroke()
             ctx.globalAlpha = 1.0
-            ctx.lineWidth = 14
+            ctx.lineWidth = 17
             ctx.stroke()
             ctx.strokeStyle = fighter.coreColor
-            ctx.lineWidth = 9
+            ctx.lineWidth = 11
             ctx.stroke()
 
             ctx.beginPath()
             ctx.arc(headX, headY, headRadius, 0, Math.PI * 2)
             ctx.fillStyle = fighter.coreColor
             ctx.fill()
-            ctx.lineWidth = 3
-            ctx.strokeStyle = fighter.neonColor
+            ctx.lineWidth = 3.5
+            ctx.strokeStyle = strokeNeon
             ctx.stroke()
 
             if (fighter.hasHeadband) {
-                ctx.beginPath()
-                ctx.moveTo(headX - headRadius , headY - 4)
-                ctx.lineTo(headX + headRadius , headY - 4 )
-                ctx.lineWidth = 4
-                ctx.strokeStyle = fighter.neonColor
-                ctx.stroke()
+                var wave1 = Math.sin(fighter.swayPhase) * 9
+                var wave2 = Math.cos(fighter.swayPhase * 1.3) * 11
 
                 ctx.beginPath()
-                ctx.moveTo(headX - headRadius , headY - 4 )
-                ctx.quadraticCurveTo(headX - 34 , headY - 12 ,   headX - 48 , headY - 2 )
-                ctx.lineWidth = 3
+                ctx.moveTo(headX - headRadius, headY - 5)
+                ctx.lineTo(headX + headRadius, headY - 5)
+                ctx.lineWidth = 4.5
+                ctx.strokeStyle = strokeNeon
                 ctx.stroke()
+
+                // Flowing animated headband tails
+                ctx.globalAlpha = 0.9
+                ctx.beginPath()
+                ctx.moveTo(headX - headRadius, headY - 5)
+                ctx.quadraticCurveTo(headX - 42, headY - 14 + wave1, headX - 66, headY - 2 + wave2)
+                ctx.lineWidth = 3.5
+                ctx.stroke()
+
+                ctx.globalAlpha = 0.55
+                ctx.beginPath()
+                ctx.moveTo(headX - headRadius, headY - 3)
+                ctx.quadraticCurveTo(headX - 36, headY - 2 - wave1 * 0.7, headX - 54, headY + 8 - wave2 * 0.6)
+                ctx.lineWidth = 2.5
+                ctx.stroke()
+                ctx.globalAlpha = 1.0
             }
 
-            drawLimb(0, hipY, rKneeOff.x, hipY + rKneeOff.y, rKneeOff.x + rFootOff.x, hipY + rKneeOff.y + rFootOff.y, 8)
-            drawLimb(shoulderX, shoulderY, shoulderX + rElbowOff.x, shoulderY + rElbowOff.y, shoulderX + rElbowOff.x + rHandOff.x, shoulderY + rElbowOff.y + rHandOff.y, 7)
+            drawLimb(0, hipY, rKneeOff.x, hipY + rKneeOff.y, rKneeOff.x + rFootOff.x, hipY + rKneeOff.y + rFootOff.y, 10)
+            drawLimb(shoulderX, shoulderY, shoulderX + rElbowOff.x, shoulderY + rElbowOff.y, shoulderX + rElbowOff.x + rHandOff.x, shoulderY + rElbowOff.y + rHandOff.y, 9)
 
             ctx.restore()
         }
