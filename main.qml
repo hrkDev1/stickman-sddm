@@ -258,6 +258,17 @@ Rectangle {
             }
 
             Text {
+                text: audioManager.enabled ? "[M] MUSIC: ON" : "[M] MUSIC: OFF"
+                color: audioManager.enabled ? "#00E5FF" : "#7B8794"
+                font.pixelSize: 11
+                MouseArea {
+                    anchors.fill: parent 
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: audioManager.toggle()
+                }
+            }
+
+            Text {
                 text: "Shutdown"
                 color: shutdownMouse.containsMouse ? "#FF1744" : "#7B8794"
                 font.pixelSize: 11

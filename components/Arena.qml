@@ -62,6 +62,10 @@ Item {
     property real roundOverTimer: 0
     property string roundBannerText: ""
     property int winsToMatch: 2
+    property real sparkX: 0
+    property real sparkY: 0
+    property real sparkTimer: 0
+    property string sparkColor: "#FFFFFF"
 
     signal healthChanged(real p1Hp , real cpuHp)
     signal roundUpdated(int roundNum, int timerSec, int p1W, int cpuW, string bannerText)
@@ -188,9 +192,18 @@ Item {
         cpu.neonColor = f.visual.accent
         cpu.coreColor = f.visual.core
         cpu.labelText = f.identity.name + " // " + f.identity.title
-        fighterChanged(f.identity.name, f.identity.title, f.visual.accent)
+        floorGrid.requestPaint()
         combat.highlightSessionSelection()
     }
+
+    function spawnSpark(x , y , color) {
+        sparkX = x 
+        sparkY = y 
+        sparkColor = color
+        sparkTimer = 0.16
+        sparkCanvas.requestPaint()
+    }
+
 
     onWidthChanged: {
         if (!initialized && width > 0) {
@@ -266,6 +279,10 @@ Item {
                     arena.finishRound(timeWinner, "time")
                     return
                 }
+            }
+            if (arena.sparkTimer > 0) {
+                arena.sparkTimer = Math.max(0, arena.sparkTimer - dt)
+                sparkCanvas.requestPaint()
             }
 
             var dir = arena.demoMode ? 0 : ((arena.moveRight ? 1 : 0) - (arena.moveLeft ? 1 : 0))
@@ -380,6 +397,7 @@ Item {
                             p1.triggerHitFlash()
                             arena.spawnHitBurst((p1.x + p1.width * 0.5 + cpu.x + cpu.width * 0.5) * 0.5, arena.height - 175, cpu.neonColor)
                             arena.showDamage(p1.x + p1.width * 0.5, arena.height - 190, cpuDmg, cpu.neonColor, arena.p1Blocking)
+                            arena.spawnSpark((arena.p1X + arena.cpuX + cpu.width) * 0.5, arena.height - arena.floorHeight - 90, "#00E5FF")
                             arena.healthChanged(arena.p1Health, arena.cpuHealth)
                             if (!arena.demoMode && arena.p1Health <= 0) {
                                 arena.finishRound("cpu", "ko")
@@ -425,6 +443,7 @@ Item {
                             cpu.triggerHitFlash()
                             arena.spawnHitBurst((p1.x + p1.width * 0.5 + cpu.x + cpu.width * 0.5) * 0.5, arena.height - 175, p1.neonColor)
                             arena.showDamage(cpu.x + cpu.width * 0.5, arena.height - 190, dmg, p1.neonColor, false)
+                            arena.spawnSpark((arena.p1X + arena.cpuX + cpu.width) * 0.5, arena.height - arena.floorHeight - 90, arena.p1Blocking ? "#FFFFFF" : arena.selectedFighter.visual.accent)
                             arena.healthChanged(arena.p1Health, arena.cpuHealth)
                             if (!arena.demoMode && arena.cpuHealth <= 0) {
                                 arena.finishRound("p1", "ko")
@@ -439,6 +458,23 @@ Item {
                 if (arena.p1AttackTimer <= 0) {
                     arena.p1AttackType = ""
                 }
+            }
+
+            var p1Center = arena.p1X + p1.width * 0.5
+            var cpuCenter = arena.cpuX + cpu.width * 0.5
+            var minSep = 64
+            var sepDist = cpuCenter = p1Center
+
+            if (Math.abs(sepDist) < minSep) {
+                var overlap = (minSep - Math.abs(sepDist)) * 0.5
+                var pushDir = (sepDist >= 0) ? 1: -1
+                arena.p1X -= pushDir * overlap
+                arena.cpuX += pushDir * overlap
+
+                var maxp1 = Math.max(0 , arena.width - p1.width)
+                var maxCpu = Math.max(0 , arena.width - cpu.width)
+                arena.p1X = Math.max(0 , Math.min(maxP1 , arena.p1X))
+                arena.cpuX = Math.max(0 , Math.min(maxCpu , arena.cpuX))
             }
 
             if (isDashing) {
@@ -513,8 +549,10 @@ Item {
             grad.addColorStop(0.5, "#3E4C59")
             grad.addColorStop(0.75, "#FF1744")
             grad.addColorStop(1.0, "#1A0408")
+            grad.addColorStop(0.52 , arena.selectedFighter.visual.accent)
+            grad.addColorStop(1.0 , arena.selectedFighter.visual.accent)
+            ctx.strokeStyle = grad 
 
-            ctx.strokeStyle = grad
             ctx.lineWidth = 2
             ctx.beginPath()
             ctx.moveTo(0, 1)
@@ -536,6 +574,35 @@ Item {
             ctx.moveTo(0, height * 0.48)
             ctx.lineTo(width, height * 0.48)
             ctx.stroke()
+        }
+    }
+
+    Canvas {
+        id: sparkCanvas
+        anchors.fill: parent
+        z: 10
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.clearRect(0,0,width , height)
+            if (arena.sparkTimer <=0 ) return
+
+            var progress = 1.0 - (arena.sparkTimer / 0.16)
+            var r1 = 6 + progress * 18
+            var r2 = 16 + progress * 34
+            ctx.save()
+            ctx.translate(arena.sparkX , arena.sparkY)
+            ctx.strokeStyle = arena.sparkColor
+            ctx.globalAlpha = Math.max(0 , 1.0 - progress)
+            ctx.lineWidth = 2.5 
+
+            for (var i = 0; i < 8; i++) {
+            var angle = (Math.PI * 2 * i) / 8 + progress * 0.25
+            ctx.beginPath()
+            ctx.moveTo(Math.cos(angle) * r1, Math.sin(angle) * r1)
+            ctx.lineTo(Math.cos(angle) * r2, Math.sin(angle) * r2)
+            ctx.stroke()
+            }
+            ctx.restore()
         }
     }
 
