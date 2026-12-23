@@ -241,6 +241,23 @@ Rectangle {
             spacing: 18
 
             Text {
+                text: "AI: " + arena.aiDifficulty.toUpperCase()
+                color: diffMouse.containsMouse ? "#00E5FF" : "#7B8794"
+                font.pixelSize: 11
+
+                MouseArea {
+                    id: diffMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        arena.aiDifficulty = arena.aiDifficulty === "easy" ? "normal"
+                                           : (arena.aiDifficulty === "normal" ? "hard" : "easy")
+                    }
+                }
+            }
+
+            Text {
                 text: "Shutdown"
                 color: shutdownMouse.containsMouse ? "#FF1744" : "#7B8794"
                 font.pixelSize: 11

@@ -42,10 +42,8 @@ Item {
             color: "#FFFFFF"
             opacity: 0.45
 
-            Behavior  on width {
-                Number on width {
-                    NumberAnimation {duration : 480 ; easing-type: Easing.outCubic}
-                }
+            Behavior on width {
+                NumberAnimation { duration: 480; easing.type: Easing.OutCubic }
             }
         }
 
@@ -69,6 +67,7 @@ Item {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: bar.mirrored ? undefined : parent.left
+            anchors.right: bar.mirrored ? parent.right : undefined
             anchors.leftMargin: 8
             anchors.rightMargin: 8 
             text: Math.round((bar.health / bar.maxHealth) * 100 ) + "%"

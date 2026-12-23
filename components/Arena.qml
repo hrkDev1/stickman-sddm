@@ -61,7 +61,7 @@ Item {
     property string roundState: "fighting" // "fighting" | "round_over"
     property real roundOverTimer: 0
     property string roundBannerText: ""
-    property int winsToMatch: 3
+    property int winsToMatch: 2
 
     signal healthChanged(real p1Hp , real cpuHp)
     signal roundUpdated(int roundNum, int timerSec, int p1W, int cpuW, string bannerText)
@@ -71,7 +71,6 @@ Item {
         if (demoMode === active) return
         demoMode = active
         if (!active) {
-            // Fresh match when user switches to playable game mode
             p1Wins = 0
             cpuWins = 0
             roundNumber = 1
@@ -312,6 +311,7 @@ Item {
                 if (arena.aiDecisionTimer <= 0) {
                     var d = AI.decide({
                         difficulty: arena.aiDifficulty,
+                        style: arena.selectedFighter.combat.style,
                         distToP1: distToP1,
                         p1AttackTimer: arena.p1AttackTimer,
                         cpuAttackTimer: arena.cpuAttackTimer
@@ -379,6 +379,7 @@ Item {
                             arena.hitstopTimer = cPunch ? 0.03 : 0.05
                             p1.triggerHitFlash()
                             arena.spawnHitBurst((p1.x + p1.width * 0.5 + cpu.x + cpu.width * 0.5) * 0.5, arena.height - 175, cpu.neonColor)
+                            arena.showDamage(p1.x + p1.width * 0.5, arena.height - 190, cpuDmg, cpu.neonColor, arena.p1Blocking)
                             arena.healthChanged(arena.p1Health, arena.cpuHealth)
                             if (!arena.demoMode && arena.p1Health <= 0) {
                                 arena.finishRound("cpu", "ko")
@@ -423,6 +424,7 @@ Item {
                             arena.hitstopTimer = isPunch ? 0.035 : 0.055
                             cpu.triggerHitFlash()
                             arena.spawnHitBurst((p1.x + p1.width * 0.5 + cpu.x + cpu.width * 0.5) * 0.5, arena.height - 175, p1.neonColor)
+                            arena.showDamage(cpu.x + cpu.width * 0.5, arena.height - 190, dmg, p1.neonColor, false)
                             arena.healthChanged(arena.p1Health, arena.cpuHealth)
                             if (!arena.demoMode && arena.cpuHealth <= 0) {
                                 arena.finishRound("p1", "ko")
@@ -459,7 +461,6 @@ Item {
                 }
             }
 
-            // Hysteresis deadzone prevents rapid flip-flicker/lag when crossing each other
             var dx = arena.cpuX - arena.p1X
             if (!arena.demoMode && isDashing) {
                 p1.facing = arena.dashDir
@@ -621,23 +622,23 @@ Item {
                 duration: 420; easing.type: Easing.InQuad
             }
         }
-        SequentialAnimation {
-            id: shakeAnim
-            NumberAnimation {target: arena ; property: "x" ; to: -5; duration:35}
-            NumberAnimation{target:arena ; property: "x" ; to: 5; duration: 35}
-            NumberAnimation { target: arena; property: "x"; to: -3; duration: 35 }
-            NumberAnimation { target: arena; property: "x"; to: 0; duration: 35 }
-        }
-        function showDamage(ctx , cy , amount , color , blocked) {
-            dmgPopup.text = blocked ? ("BLOCK -" + amount )
-            dmgPopup.color = blocked ? "#9FB3C8" : color
-            dmgPopup.x = cx - dmgPopup.implicitWidth * 0.5
-            dmgPopup.y = cy - 60
-            dmgAnim.restart()
-            if (!blocked) shakeAnim.restart()
-        }
-    }    
+    }
 
-    
+    SequentialAnimation {
+        id: shakeAnim
+        NumberAnimation { target: arena; property: "x"; to: -5; duration: 35 }
+        NumberAnimation { target: arena; property: "x"; to: 5; duration: 35 }
+        NumberAnimation { target: arena; property: "x"; to: -3; duration: 35 }
+        NumberAnimation { target: arena; property: "x"; to: 0; duration: 35 }
+    }
+
+    function showDamage(cx, cy, amount, color, blocked) {
+        dmgPopup.text = blocked ? ("BLOCK -" + amount) : ("-" + amount)
+        dmgPopup.color = blocked ? "#9FB3C8" : color
+        dmgPopup.x = cx - dmgPopup.implicitWidth * 0.5
+        dmgPopup.y = cy - 60
+        dmgAnim.restart()
+        if (!blocked) shakeAnim.restart()
+    }
 }
 

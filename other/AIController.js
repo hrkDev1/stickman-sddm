@@ -40,9 +40,23 @@ function getMoveDelta(aiState , facing , difficulty , dt) {
 
 function decide(ctx) {
     var cfg = getConfig(ctx.difficulty);
+    var attackChance = cfg.attackChance;
+    var blockChance = cfg.blockChance;
+    var retreatChance = cfg.retreatChance;
+
+    if (ctx.style === "aggressive") {
+        attackChance = Math.min(0.95, attackChance + 0.15);
+        retreatChance = Math.max(0.05, retreatChance - 0.15);
+    } else if (ctx.style === "defensive") {
+        blockChance = Math.min(0.85, blockChance + 0.20);
+        retreatChance = Math.min(0.75, retreatChance + 0.10);
+    } else if (ctx.style === "mobility") {
+        retreatChance = Math.min(0.70, retreatChance + 0.20);
+    }
+
     var nextTimer = cfg.reactiveBase + Math.random() * cfg.reactiveJitter;
 
-    if (ctx.p1AttackTimer > 0 && ctx.distToP1 < 150 && Math.random() < cfg.blockChance) {
+    if (ctx.p1AttackTimer > 0 && ctx.distToP1 < 150 && Math.random() < blockChance) {
         return { state: "block", nextTimer: nextTimer, attackType: "", attackDuration: 0 };
     }
 
@@ -50,11 +64,11 @@ function decide(ctx) {
         return { state: "approach", nextTimer: nextTimer, attackType: "", attackDuration: 0 };
     }
 
-    if (ctx.distToP1 < 85 && Math.random() < cfg.retreatChance) {
+    if (ctx.distToP1 < 85 && Math.random() < retreatChance) {
         return { state: "retreat", nextTimer: nextTimer, attackType: "", attackDuration: 0 };
     }
 
-    if (ctx.cpuAttackTimer <= 0 && Math.random() < cfg.attackChance) {
+    if (ctx.cpuAttackTimer <= 0 && Math.random() < attackChance) {
         var attackType = Math.random() < 0.55 ? "punch" : "kick";
         return {
             state: "attack",

@@ -29,15 +29,15 @@ Item {
         }
     }
     Rectangle {
-        anchors.centerIn: parseIntanchors.verticalCenterOffset: -40
-        anchors.verticalCenterOff: -40
-        width: Math.min(parent.width , parent.height) * 0.62
-        hwight: width
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: -40
+        width: Math.min(parent.width, parent.height) * 0.62
+        height: width
         radius: width * 0.5
         color: "transparent"
         border.width: 2
         border.color: "#22303C"
-        opcity: 0.55
+        opacity: 0.55
     }
     
     Rectangle {
