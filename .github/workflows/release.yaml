@@ -35,6 +35,7 @@ jobs:
             --exclude='demo' \
             --exclude='stickman-sddm-demo' \
             .
+          mv "$RUNNER_TEMP/stickman-sddm-${{ github.ref_name }}.tar.gz" .
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -42,3 +43,5 @@ jobs:
             stickman-sddm-*.tar.gz
             stickman-sddm-demo
           generate_release_notes: true
+
+          bhoo hmm yayaa 
