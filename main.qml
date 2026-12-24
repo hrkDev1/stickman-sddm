@@ -98,6 +98,9 @@ Rectangle {
             } else if (event.key === Qt.Key_L) {
                 arena.setBlock(true)
                 event.accepted = true
+            } else if (event.key === Qt.Key_M) {
+                arena.toggleMute()
+                event.accepted = true
             }
         }
         
@@ -258,13 +261,13 @@ Rectangle {
             }
 
             Text {
-                text: audioManager.enabled ? "[M] MUSIC: ON" : "[M] MUSIC: OFF"
-                color: audioManager.enabled ? "#00E5FF" : "#7B8794"
+                text: !arena.muted ? "[M] MUSIC: ON" : "[M] MUSIC: OFF"
+                color: !arena.muted ? "#00E5FF" : "#7B8794"
                 font.pixelSize: 11
                 MouseArea {
-                    anchors.fill: parent 
+                    anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: audioManager.toggle()
+                    onClicked: arena.toggleMute()
                 }
             }
 

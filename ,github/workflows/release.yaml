@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt5 deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ \
+            qtbase5 qtdeclarative5 qtquickcontrols2-5 qtmultimedia5
+
+      - name: Build demo executable
+        run: |
+          cmake -S demo -B demo/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build demo/build -j$(nproc)
+          cp demo/build/stickman-sddm-demo .
+
+      - name: Package theme
+        run: |
+          tar -czf stickman-sddm-${{ github.ref_name }}.tar.gz \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.vscode' \
+            --exclude='demo' \
+            --exclude='stickman-sddm-demo' \
+            .
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            stickman-sddm-*.tar.gz
+            stickman-sddm-demo
+          generate_release_notes: true
