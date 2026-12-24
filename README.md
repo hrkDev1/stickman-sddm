@@ -99,7 +99,7 @@ For Demo , you can run the wrapper that allow to play the game and test the auth
 
 
 ```bash
-curl -LO https://github.com/hrkDev1/stickman-sddm/releases/latest/download/StickmanGame-demo
+curl -LO https://github.com/hrkDev1/stickman-sddm/releases/download/build-7/stickman-sddm-demo
 ./stickman-demo
 ```
  
