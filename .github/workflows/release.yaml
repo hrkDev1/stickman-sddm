@@ -18,7 +18,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake g++ \
-            qtbase5 qtdeclarative5 qtquickcontrols2-5 qtmultimedia5
+            qtbase5-dev qtdeclarative5-dev qtquickcontrols2-5-dev qtmultimedia5-dev
 
       - name: Build demo executable
         run: |
