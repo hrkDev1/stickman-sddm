@@ -43,5 +43,3 @@ jobs:
             stickman-sddm-*.tar.gz
             stickman-sddm-demo
           generate_release_notes: true
-
-          bhoo hmm yayaa 
