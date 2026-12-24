@@ -1,3 +1,4 @@
+```yaml
 name: Release
 
 on:
@@ -11,35 +12,45 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Qt5 deps
+      - name: Install Qt5 dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ \
-            qtbase5-dev qtdeclarative5-dev qtquickcontrols2-5-dev qtmultimedia5-dev
+          sudo apt-get install -y \
+            cmake \
+            g++ \
+            qtbase5-dev \
+            qtdeclarative5-dev \
+            qtquickcontrols2-5-dev \
+            qtmultimedia5-dev
 
       - name: Build demo executable
         run: |
           cmake -S demo -B demo/build -DCMAKE_BUILD_TYPE=Release
-          cmake --build demo/build -j$(nproc)
+          cmake --build demo/build -j"$(nproc)"
           cp demo/build/stickman-sddm-demo .
 
       - name: Package theme
         run: |
-          tar -czf stickman-sddm-${{ github.ref_name }}.tar.gz \
+          tar -czf "$RUNNER_TEMP/stickman-sddm-main.tar.gz" \
             --exclude='.git' \
             --exclude='.github' \
             --exclude='.vscode' \
             --exclude='demo' \
             --exclude='stickman-sddm-demo' \
-            .
-          mv "$RUNNER_TEMP/stickman-sddm-${{ github.ref_name }}.tar.gz" .
+            -C "$GITHUB_WORKSPACE" .
 
-      - uses: softprops/action-gh-release@v2
+          mv "$RUNNER_TEMP/stickman-sddm-main.tar.gz" .
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
           files: |
-            stickman-sddm-*.tar.gz
+            stickman-sddm-main.tar.gz
             stickman-sddm-demo
           generate_release_notes: true
