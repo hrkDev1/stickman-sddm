@@ -13,7 +13,7 @@ your selected Linux user and desktop envirnment became fighers in a AI-Powered(s
 
 ## Features 
 
-- **AI Demo Mode:** continuous AI-controllled battles
+- **AI Demo Mode:** continuous AI-controllled(decision engine) battles
 - **Playable Combat:** Movement , jumping , crounching block, punch and kicks
 - **Session-Based Fighter:** Desktop nv get unique combat stats and ai fight style 
 - **Match System:** best of 3 , 60 sec timer , k.o and draw detection.
@@ -73,8 +73,9 @@ sudo dnf install sddm qt5-qtbase qt5-qtdeclarative qt5-qtquickcontrols2 qt5-qtmu
 to install/Test the sddm
 
 ```bash
-git clone https://github.com/hrDev1/stickman-sddm.git
+git clone https://github.com/hrkDev1/stickman-sddm.git
 cd stickman-sddm
+chmod +x install-sddm.sh
 ./install-sddm.sh
 ```
 
@@ -100,10 +101,16 @@ For Demo , you can run the wrapper that allow to play the game and test the auth
 
 ```bash
 curl -LO https://github.com/hrkDev1/stickman-sddm/releases/download/build-7/stickman-sddm-demo
-./stickman-demo
+chmod +x stickman-sddm-demo
+./stickman-sddm-demo
 ```
  
 just run the command and run it 
+
+## AI Assistant 
+
+so i have used ai in the end part of the project when i was trying to create a decision engine it was created with the ai assistant and , then there is one bug in the stickman moment that didnot allow it to move so i have solved that with it  , then the next issue is adding animations  , even though the movements were created by me only. and maybe some more small tweaks i dont remember.
+
 ## Credits
 
 so this credit is for the opensource websites whose voices i have used in the case , even though its not needed but its better to acknowledge the persons hardwork 
