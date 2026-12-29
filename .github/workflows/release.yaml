@@ -22,15 +22,15 @@ jobs:
             cmake \
             g++ \
             qtbase5-dev \
-            qtdeclarative5-dev \
-            qtquickcontrols2-5-dev \
-            qtmultimedia5-dev
+            qtdeclarative5-dev
 
       - name: Build demo executable
         run: |
           cmake -S demo -B demo/build -DCMAKE_BUILD_TYPE=Release
           cmake --build demo/build -j"$(nproc)"
           cp demo/build/stickman-sddm-demo .
+          ls -lh stickman-sddm-demo
+          test "$(stat -c%s stickman-sddm-demo)" -gt 1000000
 
       - name: Package theme
         run: |
@@ -39,6 +39,7 @@ jobs:
             --exclude='.github' \
             --exclude='.vscode' \
             --exclude='demo' \
+            --exclude='release' \
             --exclude='stickman-sddm-demo' \
             -C "$GITHUB_WORKSPACE" .
 
@@ -49,6 +50,7 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Build ${{ github.run_number }}
+          make_latest: true
           files: |
             stickman-sddm-main.tar.gz
             stickman-sddm-demo
