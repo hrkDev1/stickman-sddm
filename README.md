@@ -98,6 +98,18 @@ Restore your previous theme:
 ## Demo 
 For Demo , you can run the wrapper that allow to play the game and test the auth config its a sddm command wrapper , so this allow to test the game in mac and linux both but both needs to install the dependencied first , 
 
+- Arch:
+```bash
+sudo pacman -S --needed qt5-base qt5-declarative qt5-quickcontrols2 qt5-multimedia
+```
+- Debian/Ubuntu:
+```bash
+sudo apt install qml-module-qtquick2 qml-module-qtquick-controls2 qml-module-qtquick-layouts qml-module-qtmultimedia
+```
+- Fedora:
+```bash
+sudo dnf install qt5-qtbase qt5-qtdeclarative qt5-qtquickcontrols2 qt5-qtmultimedia
+```
 
 ```bash
 curl -LO https://github.com/hrkDev1/stickman-sddm/releases/latest/download/stickman-sddm-demo
