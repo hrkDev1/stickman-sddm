@@ -1,0 +1,45 @@
+<RCC>
+  <qresource prefix="/theme">
+    <file alias="assets/audio/bgm.mp3">../assets/audio/bgm.mp3</file>
+    <file alias="assets/audio/block.wav">../assets/audio/block.wav</file>
+    <file alias="assets/audio/hit_kick.mp3">../assets/audio/hit_kick.mp3</file>
+    <file alias="assets/audio/hit_punch.wav">../assets/audio/hit_punch.wav</file>
+    <file alias="assets/audio/hits/1.ogg">../assets/audio/hits/1.ogg</file>
+    <file alias="assets/audio/hits/10.ogg">../assets/audio/hits/10.ogg</file>
+    <file alias="assets/audio/hits/11.ogg">../assets/audio/hits/11.ogg</file>
+    <file alias="assets/audio/hits/12.ogg">../assets/audio/hits/12.ogg</file>
+    <file alias="assets/audio/hits/13.ogg">../assets/audio/hits/13.ogg</file>
+    <file alias="assets/audio/hits/14.ogg">../assets/audio/hits/14.ogg</file>
+    <file alias="assets/audio/hits/15.ogg">../assets/audio/hits/15.ogg</file>
+    <file alias="assets/audio/hits/16.ogg">../assets/audio/hits/16.ogg</file>
+    <file alias="assets/audio/hits/17.ogg">../assets/audio/hits/17.ogg</file>
+    <file alias="assets/audio/hits/18.ogg">../assets/audio/hits/18.ogg</file>
+    <file alias="assets/audio/hits/2.ogg">../assets/audio/hits/2.ogg</file>
+    <file alias="assets/audio/hits/3.ogg">../assets/audio/hits/3.ogg</file>
+    <file alias="assets/audio/hits/4.ogg">../assets/audio/hits/4.ogg</file>
+    <file alias="assets/audio/hits/5.ogg">../assets/audio/hits/5.ogg</file>
+    <file alias="assets/audio/hits/6.ogg">../assets/audio/hits/6.ogg</file>
+    <file alias="assets/audio/hits/7.ogg">../assets/audio/hits/7.ogg</file>
+    <file alias="assets/audio/hits/8.ogg">../assets/audio/hits/8.ogg</file>
+    <file alias="assets/audio/hits/9.ogg">../assets/audio/hits/9.ogg</file>
+    <file alias="assets/audio/ko.wav">../assets/audio/ko.wav</file>
+    <file alias="assets/audio/round_bell.wav">../assets/audio/round_bell.wav</file>
+    <file alias="assets/audio/whoosh_dash.wav">../assets/audio/whoosh_dash.wav</file>
+    <file alias="assets/audio/whoosh_punch.mp3">../assets/audio/whoosh_punch.mp3</file>
+    <file alias="components/Arena.qml">../components/Arena.qml</file>
+    <file alias="components/AudioManager.qml">../components/AudioManager.qml</file>
+    <file alias="components/BackgroundManager.qml">../components/BackgroundManager.qml</file>
+    <file alias="components/CombatController.qml">../components/CombatController.qml</file>
+    <file alias="components/GameHud.qml">../components/GameHud.qml</file>
+    <file alias="components/HealthBar.qml">../components/HealthBar.qml</file>
+    <file alias="components/LoginDock.qml">../components/LoginDock.qml</file>
+    <file alias="components/SoundManager.qml">../components/SoundManager.qml</file>
+    <file alias="main.qml">../main.qml</file>
+    <file alias="metadata.desktop">../metadata.desktop</file>
+    <file alias="other/AIController.js">../other/AIController.js</file>
+    <file alias="other/AnimationController.js">../other/AnimationController.js</file>
+    <file alias="other/Stickman.qml">../other/Stickman.qml</file>
+    <file alias="other/registry.js">../other/registry.js</file>
+    <file alias="theme.conf">../theme.conf</file>
+  </qresource>
+</RCC>
